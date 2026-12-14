@@ -553,7 +553,7 @@
     }
   
     /* ── How-to overlay ── */
-    .howto{position:absolute;left:24px;right:24px;top:64px;bottom:96px;z-index:20;display:none;flex-direction:column;gap:14px;padding:20px 22px;border-radius:16px;background:rgba(4,10,16,.96);border:1px solid rgba(34,211,238,.4);box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:auto}
+    .howto{position:absolute;left:24px;right:24px;top:60px;bottom:80px;z-index:20;display:none;flex-direction:column;gap:14px;padding:20px 22px;border-radius:16px;background:rgba(4,10,16,.96);border:1px solid rgba(34,211,238,.4);box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:auto}
     .howto.open{display:flex;animation:slideFade .3s ease-out}
     .howto-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .howto-title{font-size:1.15rem;font-weight:900;color:#fff;letter-spacing:-.02em}
@@ -562,7 +562,7 @@
     .howto-cols{display:flex;gap:16px;flex:1;min-height:0}
     .howto-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
     .howto-col h3{font-size:.78rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
-    .hstep{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--border-light);opacity:0;transform:translateY(10px);font-size:.95rem;line-height:1.45;color:#dbe9f0}
+    .hstep{display:flex;gap:11px;align-items:flex-start;padding:8px 12px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--border-light);opacity:0;transform:translateY(10px);font-size:.9rem;line-height:1.4;color:#dbe9f0}
     .howto.open .hstep{animation:hstepIn .45s ease-out forwards;animation-delay:calc(var(--i)*.35s)}
     @keyframes hstepIn{to{opacity:1;transform:none}}
     .hstep .n{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.8rem;color:#04141a;background:var(--hc,#22d3ee)}
@@ -573,7 +573,7 @@
     .howto.open .hmock{animation:hstepIn .5s ease-out forwards;animation-delay:calc(var(--i)*.35s)}
     .hmock .bar{display:flex;gap:6px;padding:7px 10px;background:#15202a;color:#8fa3b3;align-items:center}
     .hmock .tab{padding:2px 8px;border-radius:5px;color:#8fa3b3}.hmock .tab.on{background:#22d3ee;color:#04141a;font-weight:800}
-    .hmock .body{padding:10px 12px;color:#9fb2bf;line-height:1.7}
+    .hmock .body{padding:8px 12px;color:#9fb2bf;line-height:1.6}
     .hmock .hit{color:#10b981;font-weight:800;background:rgba(16,185,129,.14);padding:1px 4px;border-radius:4px}
     .howto-foot{font-size:.78rem;color:#8fa3b3}
     .chk-link{color:#67e8f9;font-weight:700;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;cursor:pointer;word-break:break-all}.chk-link:hover{color:#fff}
@@ -966,7 +966,7 @@
         col.steps.map((st, k) => {
           const ok = typeof st === 'object', txt = ok ? st.t : st;
           return `<div class="hstep${ok ? ' ok' : ''}" style="--i:${i++}">${ok ? '<span class="n">✔</span>' : `<span class="n">${k + 1}</span>`}<div>${txt}</div></div>`;
-        }).join('')}${col.mock ? `<div class="hmock" style="--i:${i++}"><div class="bar"><span>DevTools</span><span class="tab">Elements</span><span class="tab">Network</span><span class="tab on">Безопасность</span></div><div class="body">Connection — <span style="color:#fff">защищено</span><br>Протокол: TLS 1.3<br>Обмен ключами: <span class="hit">X25519MLKEM768</span></div></div>` : ''}</div>`).join('')}</div>
+        }).join('')}${col.mock ? `<div class="hmock" style="--i:${i++}"><div class="bar"><span>DevTools</span><span class="tab">Elements</span><span class="tab">Network</span><span class="tab on">Безопасность</span></div><div class="body">Обмен ключами: <span class="hit">X25519MLKEM768</span></div></div>` : ''}</div>`).join('')}</div>
       <div class="howto-foot">${d.foot}</div>`;
     howtoEl.classList.add('open');
     document.getElementById('howto-x').onclick = closeHowto;
