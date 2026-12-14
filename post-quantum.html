@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Постквантовая защита · что менять, чтобы данные остались в безопасности</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #04070a; }
+
+    /* console-deck shell (shared with router-cve/cham); cyan primary + violet LLM accent */
+    #cham-app {
+      --bg: #04070b;
+      --panel: #0a1018;
+      --panel-glass: rgba(10, 16, 24, 0.75);
+      --border: rgba(34, 211, 238, 0.22);
+      --border-light: rgba(255, 255, 255, 0.08);
+      --text: #eaf6fb;
+      --muted: #8fa3b3;
+      --violet: #a855f7;
+      --violet-glow: rgba(168, 85, 247, 0.45);
+      --magenta: #ec4899;
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.4);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.4);
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* ── Top Story Navigator ── */
+    .top-nav {
+      flex-shrink: 0;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 20px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #071820 0%, #04070b 100%);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(34, 211, 238, 0.3) transparent;
+      z-index: 10;
+    }
+    .top-nav::-webkit-scrollbar { height: 3px; }
+    .top-nav::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+
+    .nav-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nav-badge:hover {
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      transform: translateY(-1px);
+    }
+    .nav-badge.active {
+      color: #04141a;
+      background: linear-gradient(135deg, #67e8f9, #22d3ee);
+      border-color: #67e8f9;
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+    .nav-badge .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.25);
+      color: inherit;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+    .nav-sep { color: rgba(34, 211, 238, 0.35); font-size: 0.75rem; flex-shrink: 0; }
+
+    /* ── Main Layout ── */
+    .main-workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* ── Left Narrative Deck ── */
+    .deck-panel {
+      width: 480px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #071620 0%, #04070b 100%);
+      z-index: 5;
+      box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.02em;
+    }
+    .brand-title span { color: var(--violet); }
+    .brand-subtitle { font-size: 0.7rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
+
+    .btn-presenter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--cyan);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-presenter:hover {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: #67e8f9;
+      color: #fff;
+    }
+
+    .deck-scroll {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 32px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .deck-scroll::-webkit-scrollbar { width: 4px; }
+    .deck-scroll::-webkit-scrollbar-thumb { background: rgba(34, 211, 238, 0.25); border-radius: 2px; }
+
+    .slide-view { display: none; animation: slideFade 0.35s ease-out; }
+    .slide-view.active { display: block; }
+    @keyframes slideFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-tag-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .slide-tag-line::before {
+      content: '';
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 1px;
+    }
+
+    .slide-title {
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.18;
+      letter-spacing: -0.035em;
+      margin-bottom: 18px;
+    }
+
+    .slide-desc {
+      font-size: 1.02rem;
+      line-height: 1.68;
+      color: #cddbe4;
+      margin-bottom: 18px;
+    }
+    .slide-desc strong { color: #fff; font-weight: 700; }
+    .slide-desc .hl-cyan { color: var(--cyan); font-weight: 700; }
+    .slide-desc .hl-violet { color: #c084fc; font-weight: 700; }
+    .slide-desc .hl-blue { color: #60a5fa; font-weight: 700; }
+    .slide-desc .hl-emerald { color: var(--emerald); font-weight: 700; }
+    .slide-desc .hl-amber { color: var(--amber); font-weight: 700; }
+    .slide-desc .hl-red { color: var(--red); font-weight: 700; }
+
+    .callout-box {
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-left: 4px solid var(--cyan);
+      color: #c6e7ef;
+      font-size: 0.92rem;
+      line-height: 1.58;
+      margin-top: 14px;
+    }
+    .callout-box.emerald {
+      background: rgba(16, 185, 129, 0.07);
+      border-color: rgba(16, 185, 129, 0.28);
+      border-left-color: var(--emerald);
+      color: #a7e5ce;
+    }
+    .callout-box.cyan {
+      background: rgba(34, 211, 238, 0.07);
+      border-color: rgba(34, 211, 238, 0.28);
+      border-left-color: var(--cyan);
+      color: #b2eaf5;
+    }
+    .callout-box.violet {
+      background: rgba(168, 85, 247, 0.08);
+      border-color: rgba(168, 85, 247, 0.3);
+      border-left-color: var(--violet);
+      color: #ddc4fb;
+    }
+    .callout-box.amber {
+      background: rgba(245, 158, 11, 0.07);
+      border-color: rgba(245, 158, 11, 0.28);
+      border-left-color: var(--amber);
+      color: #ecd29b;
+    }
+    .callout-box.blue {
+      background: rgba(59, 130, 246, 0.07);
+      border-color: rgba(59, 130, 246, 0.28);
+      border-left-color: var(--blue);
+      color: #b9d6fc;
+    }
+    .callout-box.red {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.3);
+      border-left-color: var(--red);
+      color: #f6b9b9;
+    }
+    .callout-box b, .callout-box strong { color: #fff; }
+
+    .code-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.32);
+      color: #e2ccfb;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      font-weight: 700;
+    }
+
+    /* ── Bottom Deck Controls ── */
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+      flex-shrink: 0;
+      background: #061019;
+    }
+    .ctl-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .ctl-btn.icon-only { width: 34px; padding: 0; font-size: 15px; }
+    .ctl-btn.primary {
+      background: var(--cyan);
+      color: #04141a;
+      border: none;
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+    .ctl-btn.primary:hover:not(:disabled) { background: #67e8f9; color: #000; }
+    .ctl-btn.ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-light);
+      color: var(--muted);
+    }
+    .ctl-btn.ghost:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: #fff;
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .ctl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .deck-progress {
+      flex: 1;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0 4px;
+    }
+    .deck-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--violet), var(--cyan));
+      transition: width 0.2s linear;
+    }
+
+    .slide-counter-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .voice-toggle-label {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .voice-toggle-label input { position: absolute; opacity: 0; pointer-events: none; }
+    .voice-toggle-label:hover { border-color: var(--cyan); }
+    .voice-toggle-label input:checked + .v-icon { color: var(--cyan); filter: drop-shadow(0 0 6px var(--cyan)); }
+    .v-icon { font-size: 15px; }
+
+    /* ── Right Stage: Interactive Physics & Graphics ── */
+    .stage-panel {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 60% 50%, #0a2029 0%, #04070c 80%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #stage-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating Canvas HUD Overlays */
+    .stage-hud-top {
+      position: absolute;
+      top: 18px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(6, 14, 20, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      backdrop-filter: blur(10px);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #dcefff;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: hudPulse 1.8s infinite;
+    }
+    @keyframes hudPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+
+    .hud-controls-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-action-btn {
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .hud-action-btn:hover {
+      background: var(--violet);
+      color: #fff;
+      box-shadow: 0 0 16px var(--violet-glow);
+      transform: translateY(-1px);
+    }
+
+    .stage-hud-bottom {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      width: max-content;
+      max-width: min(560px, 88%);
+    }
+    .stage-scene-note {
+      pointer-events: none;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #a9c2d1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      max-width: 100%;
+    }
+    .stage-caption-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 22px;
+      border-radius: 30px;
+      background: rgba(5, 12, 18, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      color: #edf6fa;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .stage-caption-pill .cap-icon { color: var(--violet); font-size: 1rem; }
+
+    .interactive-dock {
+      position: absolute;
+      bottom: 106px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .stage-legend {
+      position: absolute;
+      bottom: 20px;
+      left: 24px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(5, 12, 18, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+      pointer-events: none;
+      max-width: 250px;
+    }
+    .stage-legend .legend-title {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .stage-legend .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e0eef5;
+      line-height: 1.2;
+    }
+    .stage-legend .legend-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .stage-fade {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 60% 50%, #0a2029 0%, #04070c 80%);
+    }
+  .chk-link{color:#67e8f9;font-weight:700;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;cursor:pointer;word-break:break-all}.chk-link:hover{color:#fff}
+  </style>
+</head>
+<body>
+
+<div id="cham-app">
+  <nav class="top-nav" id="top-nav" aria-label="Путь презентации"></nav>
+
+  <div class="main-workspace">
+
+    <aside class="deck-panel">
+      <div class="brand-header">
+        <div>
+          <div class="brand-title">🛡 Постквантовая <span>защита</span></div>
+          <div class="brand-subtitle">разбор статьи Медузы · как защищаемся и что сделать лично</div>
+        </div>
+        <button class="btn-presenter" id="btn-presenter" title="Открыть пульт докладчика">🖥 Пульт</button>
+      </div>
+
+      <div class="deck-scroll" id="deck-scroll"></div>
+
+      <div class="deck-controls">
+        <button id="btn-prev" class="ctl-btn ghost icon-only" aria-label="Назад" disabled>‹</button>
+        <button id="btn-play" class="ctl-btn primary">▶ Играть</button>
+        <button id="btn-restart" class="ctl-btn ghost icon-only" title="В начало">↺</button>
+        <div class="deck-progress"><div class="deck-progress-fill" id="progress-bar"></div></div>
+        <span class="slide-counter-badge" id="slide-counter">1 / 8</span>
+        <label class="voice-toggle-label" title="Озвучка (TTS)" aria-label="Голос">
+          <input type="checkbox" id="voice-toggle">
+          <span class="v-icon">🗣️</span>
+        </label>
+        <select id="vpick-select" title="Голос докладчика" aria-label="Голос докладчика" style="height:32px;border:1px solid #30363d;border-radius:7px;background:#0d1117;color:#c9d1d9;padding:0 8px;font:inherit;font-size:.8rem;cursor:pointer;max-width:160px;">
+          <option value="edge:ru-RU-DmitryNeural">🤖 Стандартный</option>
+          <option value="elevenlabs:mine">🎙 Мой голос</option>
+        </select>
+        <script>window.__voiceSlug=function(v){v=String(v||'');return v.indexOf('elevenlabs')===0?'mine':'edge';};</script>
+<script>(function(){var K='presentationVoiceChoice',D='elevenlabs:mine',s=document.getElementById('vpick-select');var v=localStorage.getItem(K);if(!v){v=D;localStorage.setItem(K,D);}s.value=[].some.call(s.options,function(o){return o.value===v})?v:D;s.addEventListener('change',function(){localStorage.setItem(K,s.value||D);});})();</script>
+        <button id="btn-next" class="ctl-btn ghost">Далее ›</button>
+      </div>
+    </aside>
+
+    <main class="stage-panel">
+      <canvas id="stage-canvas"></canvas>
+      <div class="stage-fade" id="stage-fade"></div>
+      <div class="stage-legend" id="stage-legend"></div>
+
+      <div class="stage-hud-top">
+        <div class="hud-pill">
+          <span class="hud-dot" id="hud-status-dot"></span>
+          <span id="hud-status-text">Защита · шесть областей</span>
+        </div>
+        <div class="hud-controls-group" id="hud-actions"></div>
+      </div>
+
+      <div class="interactive-dock" id="interactive-dock"></div>
+
+      <div class="stage-hud-bottom">
+        <div class="stage-caption-pill">
+          <span class="cap-icon">✦</span>
+          <span id="stage-caption-text">Инициализация…</span>
+        </div>
+        <div class="stage-scene-note" id="stage-scene-note"></div>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script src="preza-sync.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // COLORS
+  // ═══════════════════════════════════════════════════════════════════════════
+  const CY = '#22d3ee', EM = '#10b981', RED = '#ef4444', AMB = '#f59e0b',
+        VIO = '#a855f7', BLUE = '#3b82f6', MAG = '#ec4899', MUT = '#64748b';
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SLIDES DATA
+  // ═══════════════════════════════════════════════════════════════════════════
+  const slidesData = [
+    {
+      icon: '⚠️', tag: 'Разбор статьи · Медуза · 14 декабря 2026', tagColor: RED, storyLabel: 'Угроза', mode: 'pq_threat',
+      caption: 'OpenAI и Anthropic нашли слабые места в классической криптографии',
+      sceneNote: 'Шесть областей, где живёт классическая криптография. Кнопка прогоняет сценарий: угроза → ответ.',
+      title: 'ИИ нашёл слабые места в шифровании интернета',
+      desc: `В начале декабря <span class="hl-cyan">OpenAI</span> и <span class="hl-violet">Anthropic</span> заявили, что нашли слабые места в классической криптографии, на которой держится интернет. <strong>Детали скрыты</strong>: неизвестно ни перечня уязвимостей, ни цены атаки. Под вопросом популярные шифры и цифровые подписи. Ответ индустрии — <span class="hl-emerald">постквантовая криптография (PQC)</span>: правительство США и корпорации просят перейти на неё как можно скорее.`,
+      callout: `<b>Наш план:</b> пройти шесть областей — браузер, сертификаты, мессенджеры, файлы, VPN, пасскеи — и для каждой понять, что уже защищено и что сделать нам.`,
+      calloutClass: 'red'
+    },
+    {
+      icon: '🌐', tag: 'Защита 1 · браузеры', tagColor: CY, storyLabel: 'Браузер', mode: 'pq_browser',
+      caption: 'Гибридный обмен ключами X25519MLKEM768 уже включён в браузерах',
+      sceneNote: 'Кнопка переключает: только классический ключ против гибрида. Перехватчик записывает трафик в обоих случаях.',
+      title: 'Браузеры: гибридный обмен ключами уже работает',
+      desc: `Тот, кто перехватит трафик, сможет читать всё, что вы открываете. Защита: <span class="hl-cyan">X25519MLKEM768</span> — классический ключ плюс постквантовый. Его поддерживают <strong>Chrome, Firefox, Brave, Safari, Edge и Tor Browser</strong>. Но нужна поддержка и на сайте: по данным <a class="chk-link" href="https://radar.cloudflare.com" target="_blank" rel="noopener">Cloudflare Radar</a>, <span class="hl-amber">около 31%</span> серверов её имеют. Сайт «Медузы» — в их числе.`,
+      callout: `<b>Проверьте сами:</b> откройте <a class="chk-link" href="https://pq.cloudflareresearch.com" target="_blank" rel="noopener">pq.cloudflareresearch.com</a> — должна быть строка «You are using X25519MLKEM768 which is post-quantum secure».`,
+      calloutClass: 'cyan'
+    },
+    {
+      icon: '🧾', tag: 'Защита 2 · сертификаты', tagColor: BLUE, storyLabel: 'Сертификаты', mode: 'pq_cert',
+      caption: 'Подделка подписи удостоверяющего центра — вторая угроза, и барьеры уже строятся',
+      sceneNote: 'Слева — атака. Справа — существующие барьеры. Внизу — дорожная карта постквантовых сертификатов.',
+      title: 'Сертификаты: чтобы нельзя было подделать сайт',
+      desc: `Если подпись удостоверяющего центра можно подделать, <span class="hl-red">поддельные сертификаты</span> позволят устроить атаку «человек посередине» и фишинговые копии сайтов. Барьеры: <span class="hl-blue">журналы прозрачности сертификатов</span> и <span class="hl-blue">certificate pinning</span> (банки, мессенджеры). Новое: <strong>Google и Cloudflare</strong> тестируют постквантовые сертификаты в Chrome, <strong>Firefox</strong> подключится в первом квартале 2027, <strong>Let's Encrypt</strong> — с февраля 2027.`,
+      callout: `<b>Для нас:</b> ничего настраивать не нужно — это делают браузеры и центры сертификации. Держите браузер обновлённым.`,
+      calloutClass: 'blue'
+    },
+    {
+      icon: '💬', tag: 'Защита 3 · мессенджеры', tagColor: EM, storyLabel: 'Мессенджеры', mode: 'pq_msg',
+      caption: 'Signal и iMessage уже защищены, WhatsApp в пути, у Telegram пока тишина',
+      sceneNote: 'Полоски показывают, насколько мессенджер готов. Внизу — общая слабая точка для всех.',
+      title: 'Мессенджеры: кто уже перешёл',
+      desc: `Взлом шифров позволит расшифровать <strong>ранее перехваченную переписку</strong> и выдать себя за вас. Уже защищены: <span class="hl-emerald">Signal</span> (PQXDH, с 2023) и <span class="hl-emerald">iMessage</span> (PQ3, с 2024). <span class="hl-amber">WhatsApp</span> готовится — поддержка появилась в бета-версии для Android. <span class="hl-red">Telegram</span> о переводе MTProto не объявлял.`,
+      callout: `<b>Общая дыра:</b> ни один мессенджер пока не использует постквантовую защиту для проверки личности собеседника.`,
+      calloutClass: 'emerald'
+    },
+    {
+      icon: '🗂', tag: 'Защита 4 · файлы', tagColor: AMB, storyLabel: 'Файлы', mode: 'pq_files',
+      caption: 'Свои файлы под паролем в безопасности, а при отправке нужен правильный канал',
+      sceneNote: 'Слева — что не страдает. Справа — отправка другому человеку и урок WikiLeaks.',
+      title: 'Файлы: что безопасно, а что нет',
+      desc: `Хорошая новость: <span class="hl-emerald">симметричное шифрование</span> устойчиво — архивы с паролем, зашифрованные бэкапы и шифрование всего диска в порядке. Пароли храните в <strong>менеджере паролей</strong>. Если шлёте файл другому человеку: пароль — <strong>по отдельному безопасному каналу</strong> или асимметричное шифрование через <span class="hl-amber"><a class="chk-link" href="https://github.com/FiloSottile/age" target="_blank" rel="noopener">age</a></span> (гибрид с декабря 2025) либо <span class="hl-amber">GnuPG</span> (постквантовая поддержка пока экспериментальная).`,
+      callout: `<b>Урок WikiLeaks:</b> парольную фразу журналист напечатал в книге — и файл нашли в открытом доступе. Пароль и файл вместе не отправляют.`,
+      calloutClass: 'amber'
+    },
+    {
+      icon: '🛰', tag: 'Защита 5 · VPN', tagColor: VIO, storyLabel: 'VPN', mode: 'pq_vpn',
+      caption: 'OpenVPN уже готов, WireGuard пока прикрывают общим ключом',
+      sceneNote: 'Кнопка добавляет постквантовый общий ключ (PSK) в туннель WireGuard.',
+      title: 'VPN: прячем список сайтов',
+      desc: `VPN защищает прежде всего <strong>метаданные</strong> — список сайтов и адресов. <span class="hl-emerald">OpenVPN</span> уже умеет X25519MLKEM768. <span class="hl-red">WireGuard</span> жёстко привязан к Curve25519, и версия 2 с постквантовой защитой пока лишь планируется. Обходной путь: постквантовый алгоритм <span class="hl-violet">договаривается об общем ключе (PSK)</span>, и WireGuard шифрует им. Первым так сделал <strong>Mullvad</strong>, затем IVPN, NordVPN, Surfshark и IPVanish.`,
+      callout: `<b>Выбирая VPN:</b> смотрите, есть ли у провайдера постквантовый обмен — у перечисленных он уже есть.`,
+      calloutClass: 'violet'
+    },
+    {
+      icon: '🔑', tag: 'Защита 6 · пасскеи', tagColor: MAG, storyLabel: 'Пасскеи', mode: 'pq_pass',
+      caption: 'Постквантовые подписи в стандартах FIDO, поддержка появляется в менеджерах и ключах',
+      sceneNote: 'Кнопка переключает тип ключа: классический или ML-DSA. Атакующий пытается вывести приватный ключ.',
+      title: 'Пасскеи: ключи, которые нельзя вывести',
+      desc: `Сайт хранит только <strong>публичный ключ</strong> пасскея, но уязвимый алгоритм позволит <span class="hl-red">вывести из него приватный</span> и войти в чужой аккаунт. Постквантовые алгоритмы уже в стандартах FIDO. <span class="hl-emerald">1Password</span> в октябре первым объявил поддержку подписи ML-DSA, <span class="hl-emerald">Yubico</span> в ноябре начала бета-тест аппаратных ключей нового поколения.`,
+      callout: `<b>Что делать:</b> попробовать создать постквантовый пасскей на <a class="chk-link" href="https://webauthn.io" target="_blank" rel="noopener">webauthn.io</a>. Пока сайты не поддержат — менеджер будет создавать классические; сервисы сами предложат переход.`,
+      calloutClass: 'violet'
+    },
+    {
+      icon: '✅', tag: 'Что делаем лично · чек-лист', tagColor: EM, storyLabel: 'Чек-лист', mode: 'pq_end',
+      caption: 'Шесть шагов, которые можно сделать уже сегодня',
+      sceneNote: 'Кнопка отмечает шаги по очереди. Всё из статьи, ничего лишнего.',
+      title: 'Чек-лист: что сделать сегодня',
+      desc: `<span class="hl-cyan">1.</span> Проверить браузер на <a class="chk-link" href="https://pq.cloudflareresearch.com" target="_blank" rel="noopener">pq.cloudflareresearch.com</a>. <span class="hl-cyan">2.</span> Проверить важный сайт: F12 → «Безопасность» → X25519MLKEM768. <span class="hl-cyan">3.</span> Пароли от архивов и дисков — в менеджер паролей. <span class="hl-cyan">4.</span> Файлы людям — через age или GnuPG, пароль отдельно. <span class="hl-cyan">5.</span> VPN — с постквантовым обменом. <span class="hl-cyan">6.</span> Пасскеи — попробовать на <a class="chk-link" href="https://webauthn.io" target="_blank" rel="noopener">webauthn.io</a> и ждать предложений сервисов.`,
+      callout: `<b>Вывод:</b> паниковать рано — индустрия уже перестраивается. Наша часть — обновления, правильный VPN, менеджер паролей и аккуратная передача файлов.`,
+      calloutClass: 'emerald'
+    }
+  ];
+
+  // Пульт-only подсказки докладчику (не входят в озвучку).
+  const PRESENTER_TIPS = [
+    'Кнопка <b>«⚡ Запустить»</b> проигрывает три фазы: всё в порядке → угроза (карточки краснеют) → ответ PQC. Скажи честно: детали уязвимостей OpenAI и Anthropic скрыли, мы опираемся на пересказ статьи.',
+    'Кнопка <b>«🔀 Гибрид / только X25519»</b>: в классическом режиме перехватчик красный, в гибридном — зелёный. Покажи на экране <a class="chk-link" href="https://pq.cloudflareresearch.com" target="_blank" rel="noopener">pq.cloudflareresearch.com</a>. Про Cloudflare как «человека посередине» статья даёт позицию критиков — мы её не проверяли.',
+    'Идём слева направо: атака, барьеры, дорожная карта. Даты: Chrome-тесты с конца 2025, Firefox в первом квартале 2027, Let\'s Encrypt с февраля 2027. Для нас практическое действие одно — обновлять браузер.',
+    'Полоски появляются по очереди: Signal и iMessage полные, WhatsApp на 60%, Telegram пустой. Не забудь про жёлтую плашку: аутентификация пока никем не защищена.',
+    'Слева безопасная зона, справа — отправка. Кнопка <b>«📤 Отправить»</b> запускает файл по двум путям: пароль отдельно (зелёный) и пароль вместе с файлом (красный, WikiLeaks).',
+    'Кнопка <b>«🛡 Добавить PSK»</b> превращает красный туннель WireGuard в зелёный. Объясни: сам WireGuard не менялся, ключ договаривается постквантовым алгоритмом.',
+    'Кнопка <b>«🔀 Классический / ML-DSA»</b>: слева атака из публичного ключа в приватный, в режиме ML-DSA она упирается в стену. Покажи <a class="chk-link" href="https://webauthn.io" target="_blank" rel="noopener">webauthn.io</a> как место для эксперимента.',
+    'Кнопка <b>«✔ Отметить»</b> проставляет шесть галочек. Финал: паниковать рано, но шесть шагов сделать можно и нужно.'
+  ];
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // CANVAS ENGINE
+  // ═══════════════════════════════════════════════════════════════════════════
+  const canvas = document.getElementById('stage-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Projector readability: enlarge EVERY on-canvas label uniformly.
+  const FONT_SCALE = 1.35;
+  const _fontDesc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  Object.defineProperty(ctx, 'font', {
+    configurable: true,
+    get() { return _fontDesc.get.call(this); },
+    set(v) {
+      _fontDesc.set.call(this, String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => (parseFloat(n) * FONT_SCALE).toFixed(1) + 'px'));
+    }
+  });
+
+  let width = 0, height = 0, dpr = 1;
+  function resizeCanvas() {
+    dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    width = rect.width; height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.resetTransform && ctx.resetTransform();
+    ctx.scale(dpr, dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  let currentSlide = 0;
+  let animTime = 0;
+  let shockwaves = [];
+  let sparks = [];
+  let customState = {};
+
+  function addSparks(x, y, color, count = 16, maxSpeed = 5) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * maxSpeed;
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        life: 1.0, decay: 0.02 + Math.random() * 0.03, color, size: 2 + Math.random() * 3 });
+    }
+  }
+  function addShockwave(x, y, color, maxRadius = 80) {
+    shockwaves.push({ x, y, radius: 5, maxRadius, life: 1.0, decay: 0.03, color });
+  }
+
+  // ── Shared draw helpers ──
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function box(x, y, w, h, color, title, sub, opts) {
+    opts = opts || {};
+    ctx.save();
+    rr(x, y, w, h, opts.radius || 12);
+    ctx.fillStyle = opts.bg || 'rgba(8,16,24,0.88)';
+    ctx.fill();
+    ctx.lineWidth = opts.lw || 2;
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color; ctx.shadowBlur = opts.glow != null ? opts.glow : 14;
+    ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (title) {
+      ctx.fillStyle = '#fff'; ctx.font = '700 15px Inter';
+      ctx.fillText(title, x + w / 2, y + h / 2 - (sub ? 9 : 0));
+    }
+    if (sub) { ctx.fillStyle = color; ctx.font = '700 12px JetBrains Mono'; ctx.fillText(sub, x + w / 2, y + h / 2 + 11); }
+    ctx.restore();
+  }
+  function line(x1, y1, x2, y2, color, w, dash) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = w || 2;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+  }
+  function flowDots(x1, y1, x2, y2, color, speed, count, size) {
+    for (let i = 0; i < count; i++) {
+      const t = ((animTime * speed + i / count) % 1);
+      const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+      ctx.save();
+      ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 8;
+      ctx.globalAlpha = 0.35 + 0.5 * Math.sin(t * Math.PI);
+      ctx.beginPath(); ctx.arc(x, y, size || 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function label(txt, x, y, color, size, weight, align) {
+    ctx.save();
+    ctx.fillStyle = color; ctx.font = (weight || 700) + ' ' + (size || 13) + 'px Inter';
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x, y); ctx.restore();
+  }
+  function mono(txt, x, y, color, size, align) {
+    ctx.save();
+    ctx.fillStyle = color; ctx.font = '700 ' + (size || 13) + 'px JetBrains Mono';
+    ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x, y); ctx.restore();
+  }
+  // horizontal progress/score bar
+  function bar(x, y, w, h, frac, color) {
+    ctx.save();
+    rr(x, y, w, h, h / 2); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+    if (frac > 0) {
+      rr(x, y, Math.max(h, w * Math.min(1, frac)), h, h / 2);
+      ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 8; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // greedy word-wrap, centered on x; returns number of lines drawn
+  function wrap(txt, x, y, maxW, lh, color, size, weight, align) {
+    ctx.save();
+    ctx.font = (weight || 700) + ' ' + (size || 12) + 'px Inter';
+    const words = String(txt).split(' '); const rows = []; let cur = '';
+    words.forEach(w => {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { rows.push(cur); cur = w; } else cur = test;
+    });
+    if (cur) rows.push(cur);
+    ctx.restore();
+    rows.forEach((r, i) => label(r, x, y + i * lh, color, size, weight, align));
+    return rows.length;
+  }
+  function hub(x, y, r, color, icon, title, sub) {
+    const pulse = 0.5 + 0.5 * Math.sin(animTime * 2.2);
+    ctx.save();
+    ctx.strokeStyle = color; ctx.globalAlpha = 0.25 + 0.2 * pulse; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r + 12 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    box(x - r, y - r * 0.8, r * 2, r * 1.6, color, '', '', { glow: 20 });
+    label(icon, x, y - r * 0.2, '#fff', 26);
+    label(title, x, y + r * 0.35, color, 13, 800);
+    if (sub) label(sub, x, y + r * 0.62, '#9fb2bf', 10, 700);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SCENE DATA
+  // ═══════════════════════════════════════════════════════════════════════════
+  const AREAS = [
+    { icon: '🌐', t: 'Браузер', s: 'HTTPS · обмен ключами', color: CY },
+    { icon: '🧾', t: 'Сертификаты', s: 'подпись центра сертификации', color: BLUE },
+    { icon: '💬', t: 'Мессенджеры', s: 'переписка и личность', color: EM },
+    { icon: '🗂', t: 'Файлы', s: 'шифрование и обмен', color: AMB },
+    { icon: '🛰', t: 'VPN', s: 'метаданные трафика', color: VIO },
+    { icon: '🔑', t: 'Пасскеи', s: 'вход без пароля', color: MAG }
+  ];
+  const BROWSERS = ['Chrome', 'Firefox', 'Brave', 'Safari', 'Edge', 'Tor'];
+  const MSGS = [
+    { t: 'Signal', s: 'PQXDH · с 2023', f: 1, color: EM, mark: '✔' },
+    { t: 'iMessage', s: 'PQ3 · с 2024', f: 1, color: EM, mark: '✔' },
+    { t: 'WhatsApp', s: 'бета на Android', f: 0.6, color: AMB, mark: '◐' },
+    { t: 'Telegram', s: 'о переходе не объявлял', f: 0.04, color: RED, mark: '✕' }
+  ];
+  const VPN_PROV = ['Mullvad (первым)', 'IVPN', 'NordVPN', 'Surfshark', 'IPVanish'];
+  const CHECKS = [
+    ['🌐', 'Браузер', 'pq.cloudflareresearch.com'],
+    ['🔍', 'Важный сайт', 'F12 → Безопасность → X25519MLKEM768'],
+    ['🔐', 'Пароли архивов и дисков', 'в менеджер паролей'],
+    ['📤', 'Файлы людям', 'age или GnuPG, пароль отдельно'],
+    ['🛰', 'VPN', 'с постквантовым обменом ключей'],
+    ['🔑', 'Пасскеи', 'проверить на webauthn.io']
+  ];
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SCENE INITIALIZATION
+  // ═══════════════════════════════════════════════════════════════════════════
+  function initScene(slideIndex) {
+    shockwaves = []; sparks = []; customState = {};
+    const mode = slidesData[slideIndex].mode;
+    customState.t = 0;
+    if (mode === 'pq_browser') customState.hybrid = true;
+    else if (mode === 'pq_vpn') customState.psk = false;
+    else if (mode === 'pq_pass') customState.pq = false;
+    renderHUDControls(slideIndex);
+  }
+
+  function renderHUDControls(slideIndex) {
+    const hudGroup = document.getElementById('hud-actions');
+    const dockGroup = document.getElementById('interactive-dock');
+    hudGroup.innerHTML = ''; dockGroup.innerHTML = '';
+    const mode = slidesData[slideIndex].mode;
+    const hudBtn = (html, onclick) => {
+      const b = document.createElement('button');
+      b.className = 'hud-action-btn'; b.innerHTML = html; b.onclick = () => onclick(b);
+      hudGroup.appendChild(b);
+    };
+    if (mode === 'pq_threat') hudBtn('⚡ Запустить', () => { customState.t = 0; });
+    else if (mode === 'pq_browser') hudBtn('🔀 Только X25519', b => {
+      customState.hybrid = !customState.hybrid;
+      b.innerHTML = customState.hybrid ? '🔀 Только X25519' : '🔀 Гибрид';
+    });
+    else if (mode === 'pq_cert') hudBtn('↺ Заново', () => { customState.t = 0; });
+    else if (mode === 'pq_msg') hudBtn('↺ Заново', () => { customState.t = 0; });
+    else if (mode === 'pq_files') hudBtn('📤 Отправить', () => { customState.t = 0; });
+    else if (mode === 'pq_vpn') hudBtn('🛡 Добавить PSK', b => {
+      customState.psk = !customState.psk;
+      b.innerHTML = customState.psk ? '✕ Убрать PSK' : '🛡 Добавить PSK';
+    });
+    else if (mode === 'pq_pass') hudBtn('🔀 Перейти на ML-DSA', b => {
+      customState.pq = !customState.pq;
+      b.innerHTML = customState.pq ? '🔀 Вернуть классический' : '🔀 Перейти на ML-DSA';
+    });
+    else if (mode === 'pq_end') hudBtn('✔ Отметить', () => { customState.t = 0; });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // MAIN LOOP
+  // ═══════════════════════════════════════════════════════════════════════════
+  const RENDERERS = {
+    pq_threat: renderThreat, pq_browser: renderBrowser, pq_cert: renderCert, pq_msg: renderMsg,
+    pq_files: renderFiles, pq_vpn: renderVpn, pq_pass: renderPass, pq_end: renderEndList
+  };
+  function animate() {
+    requestAnimationFrame(animate);
+    if (document.hidden) return;
+    animTime += 0.016;
+    ctx.clearRect(0, 0, width, height);
+    drawBackgroundGrid();
+    const fn = RENDERERS[slidesData[currentSlide].mode];
+    if (fn) fn();
+    renderEffects();
+  }
+
+  function drawBackgroundGrid() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)';
+    ctx.lineWidth = 1;
+    const step = 44;
+    for (let x = 0; x < width; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+    for (let y = 0; y < height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+    ctx.restore();
+  }
+  function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function dot(x, y, color, r) {
+    ctx.save(); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(x, y, r || 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  // card with icon, title and wrapped subtitle; a = alpha, dy = vertical slide offset
+  function card(x, y, w, h, color, icon, t, s, a, dy) {
+    ctx.save();
+    ctx.globalAlpha = clamp01(a == null ? 1 : a);
+    y += dy || 0;
+    box(x, y, w, h, color, '', '', { glow: 10 });
+    label(icon, x + 30, y + h / 2, '#fff', 22);
+    const rows = wrap(t, x + 58 + (w - 70) / 2, y + (s ? 22 : h / 2), w - 74, 15, '#fff', 11.5, 800);
+    if (s) wrap(s, x + 58 + (w - 70) / 2, y + 22 + rows * 15 + 8, w - 74, 13, '#9fb2bf', 9.5, 700);
+    ctx.restore();
+  }
+
+  // ── Scene 1: threat ──
+  function renderThreat() {
+    customState.t = Math.min(3.2, (customState.t || 0) + 0.008);
+    const t = customState.t, phase = t < 1 ? 0 : t < 2 ? 1 : 2;
+    if (t < 2) customState._w = false;
+    const cx = width / 2, cy = height * 0.5;
+    const col = phase === 0 ? CY : phase === 1 ? RED : EM;
+    const rx = Math.min(width * 0.36, 330), ry = height * 0.33;
+    const cw = Math.min(190, width * 0.26), ch = 62;
+    AREAS.forEach((a, i) => {
+      const ang = -Math.PI / 2 + i * Math.PI / 3;
+      const x = cx + Math.cos(ang) * rx, y = cy + Math.sin(ang) * ry;
+      const c = phase === 1 ? RED : phase === 2 ? EM : a.color;
+      line(cx, cy, x, y, 'rgba(148,163,184,0.22)', 1.5, [5, 5]);
+      flowDots(cx, cy, x, y, c, 0.3, 2, 2.5);
+      const shake = phase === 1 ? Math.sin(animTime * 30 + i) * 2 : 0;
+      ctx.save();
+      box(x - cw / 2 + shake, y - ch / 2, cw, ch, c, '', '', { glow: phase === 1 ? 16 : 8 });
+      label(a.icon, x - cw / 2 + 24 + shake, y, '#fff', 20);
+      label(a.t, x + 16 + shake, y - 11, '#fff', 12, 800);
+      label(a.s, x + 16 + shake, y + 10, '#9fb2bf', 9, 700);
+      ctx.restore();
+    });
+    hub(cx, cy, 58, col, phase === 1 ? '💥' : phase === 2 ? '🛡' : '🔒',
+      phase === 0 ? 'Шифрование' : phase === 1 ? 'Под угрозой' : 'PQC',
+      phase === 0 ? 'классическое' : phase === 1 ? 'слабые места найдены' : 'постквантовое');
+    if (phase === 1) {
+      ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+      for (let k = 0; k < 5; k++) {
+        const a0 = k * 1.26 + 0.3, r1 = 40 + 22 * ((t % 1) + 0.2);
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a0) * 14, cy + Math.sin(a0) * 14);
+        ctx.lineTo(cx + Math.cos(a0 + 0.2) * r1, cy + Math.sin(a0 + 0.2) * r1); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    label(phase === 0 ? 'вся современная защита интернета держится на нём' : phase === 1 ? 'OpenAI и Anthropic нашли слабые места · детали скрыты' : 'ответ: переход на постквантовую криптографию',
+      cx, height * 0.06, col, 13, 800);
+    if (phase === 2 && !customState._w) { customState._w = true; addShockwave(cx, cy, EM, 120); }
+  }
+
+  // ── Scene 2: browser ──
+  function renderBrowser() {
+    customState.t = (customState.t || 0) + 0.016;
+    const hy = !!customState.hybrid;
+    const bw = Math.min(160, width * 0.2), bh = 74;
+    const lx = width * 0.08, rx = width * 0.92 - bw, y = height * 0.3;
+    box(lx, y, bw, bh, CY, '🌐 Браузер', 'клиент', { glow: 14 });
+    box(rx, y, bw, bh, CY, '🖥 Сайт', 'сервер', { glow: 14 });
+    const mx = width / 2;
+    // key lines
+    const kx1 = lx + bw, kx2 = rx;
+    line(kx1, y + 22, kx2, y + 22, 'rgba(34,211,238,0.35)', 1.5, [5, 5]);
+    flowDots(kx1, y + 22, kx2, y + 22, CY, 0.35, 4, 3);
+    label('X25519 · классический ключ', mx, y + 6, CY, 11, 800);
+    if (hy) {
+      line(kx1, y + 56, kx2, y + 56, 'rgba(168,85,247,0.35)', 1.5, [5, 5]);
+      flowDots(kx1, y + 56, kx2, y + 56, VIO, 0.35, 4, 3);
+      label('ML-KEM-768 · постквантовый ключ', mx, y + 74, VIO, 11, 800);
+    } else {
+      label('постквантовой части нет', mx, y + 62, MUT, 11, 700);
+    }
+    // interceptor
+    const iy = height * 0.58, iw = Math.min(380, width * 0.55);
+    const ic = hy ? EM : RED;
+    line(mx, y + bh + 22, mx, iy, 'rgba(148,163,184,0.3)', 1.5, [4, 4]);
+    flowDots(mx, y + bh + 22, mx, iy, ic, 0.45, 3, 3);
+    box(mx - iw / 2, iy, iw, 92, ic, '', '', { glow: 14 });
+    label('🕵 перехватчик записывает трафик', mx, iy + 24, '#fff', 12.5, 800);
+    label(hy ? '✔ нужно сломать оба ключа сразу — не прочитает' : '✕ сломает один ключ — прочитает всё', mx, iy + 52, ic, 12, 900);
+    label(hy ? 'гибрид: безопасно, если устоял хотя бы один' : 'и сегодняшние записи расшифруются потом', mx, iy + 74, '#9fb2bf', 10, 700);
+    // browser badges
+    const bx0 = width / 2 - (BROWSERS.length * 74) / 2;
+    label('поддерживают X25519MLKEM768', width / 2, height * 0.83, CY, 11.5, 800);
+    BROWSERS.forEach((b, i) => {
+      const x = bx0 + i * 74;
+      box(x + 3, height * 0.86, 68, 28, EM, b, '', { glow: 4, lw: 1.5 });
+    });
+    // sites bar
+    label('сайты Cloudflare с поддержкой · ≈31%', width / 2, height * 0.04 + 6, AMB, 12, 800);
+    bar(width / 2 - 140, height * 0.04 + 22, 280, 10, 0.31, AMB);
+  }
+
+  // ── Scene 3: certificates ──
+  function renderCert() {
+    customState.t = Math.min(4, (customState.t || 0) + 0.01);
+    const t = customState.t;
+    const gap = 14, pw = Math.min(330, (width - 50 - gap) / 2), ph = height * 0.4;
+    const x0 = width / 2 - pw - gap / 2, y0 = height * 0.07;
+    // attack
+    ctx.save(); ctx.globalAlpha = clamp01(t * 2);
+    box(x0, y0, pw, ph, RED, '', '', { glow: 12 });
+    label('⚔ Атака', x0 + pw / 2, y0 + 24, RED, 13, 900);
+    ['подделать подпись центра', 'выпустить фальшивый сертификат', 'MitM и фишинговые копии сайтов'].forEach((s, i) => {
+      label((i + 1) + '. ' + s, x0 + pw / 2, y0 + 66 + i * 38, '#f6c8c8', 11, 700);
+    });
+    label('…или вычислить ключ сайта по открытому', x0 + pw / 2, y0 + 66 + 3 * 38 - 4, '#c98f8f', 9.5, 700);
+    ctx.restore();
+    // barriers
+    const x1 = x0 + pw + gap;
+    ctx.save(); ctx.globalAlpha = clamp01(t * 2 - 0.6);
+    box(x1, y0, pw, ph, BLUE, '', '', { glow: 12 });
+    label('🧱 Барьеры', x1 + pw / 2, y0 + 24, BLUE, 13, 900);
+    [['Certificate Transparency', 'публичные журналы · проверяют не все'], ['Certificate pinning', 'банки и мессенджеры']].forEach((s, i) => {
+      label(s[0], x1 + pw / 2, y0 + 72 + i * 68, '#fff', 12, 800);
+      label(s[1], x1 + pw / 2, y0 + 94 + i * 68, '#9fb2bf', 10, 700);
+    });
+    ctx.restore();
+    // roadmap
+    const ty = height * 0.7, tx0 = width * 0.1, tx1 = width * 0.9;
+    label('дорожная карта постквантовых сертификатов', width / 2, height * 0.56, CY, 12.5, 800);
+    line(tx0, ty, tx1, ty, 'rgba(148,163,184,0.4)', 2);
+    const MS = [
+      { f: 0.05, t: 'конец 2025', s: 'Google + Cloudflare тестируют в Chrome', c: CY },
+      { f: 0.38, t: 'сегодня', s: 'декабрь 2026', c: AMB },
+      { f: 0.68, t: 'Q1 2027', s: 'Firefox', c: VIO },
+      { f: 0.95, t: 'февраль 2027', s: "Let's Encrypt", c: EM }
+    ];
+    const prog = clamp01((t - 0.8) / 2.6);
+    bar(tx0, ty - 4, (tx1 - tx0) * prog, 8, 1, CY);
+    MS.forEach((m, i) => {
+      const x = tx0 + (tx1 - tx0) * m.f, on = prog >= m.f - 0.02;
+      dot(x, ty, on ? m.c : MUT, on ? 8 : 5);
+      label(m.t, x, ty - 24, on ? m.c : MUT, 11.5, 900);
+      wrap(m.s, x, ty + 28 + (i % 2) * 6, Math.min(150, (tx1 - tx0) / 4 - 10), 13, on ? '#d6e6ee' : MUT, 10, 700);
+    });
+  }
+
+  // ── Scene 4: messengers ──
+  function renderMsg() {
+    customState.t = Math.min(6, (customState.t || 0) + 0.014);
+    const t = customState.t;
+    const rw = Math.min(620, width - 90), x = width / 2 - rw / 2, rh = Math.min(84, height * 0.14);
+    label('постквантовое согласование ключей', width / 2, height * 0.06, EM, 13, 800);
+    MSGS.forEach((m, i) => {
+      const p = clamp01(t - i * 0.6), y = height * 0.12 + i * (rh + 12);
+      ctx.save(); ctx.globalAlpha = p;
+      box(x, y + (1 - p) * 16, rw, rh, m.color, '', '', { glow: 10 });
+      label(m.mark, x + 34, y + rh / 2 + (1 - p) * 16, m.color, 26, 900);
+      label(m.t, x + 66, y + rh * 0.3 + (1 - p) * 16, '#fff', 14, 900, 'left');
+      label(m.s, x + 66, y + rh * 0.62 + (1 - p) * 16, '#9fb2bf', 10.5, 700, 'left');
+      bar(x + rw * 0.52, y + rh / 2 - 6 + (1 - p) * 16, rw * 0.4, 12, clamp01((t - i * 0.6 - 0.4) * 0.8) * m.f, m.color);
+      ctx.restore();
+    });
+    const ay = height * 0.12 + 4 * (rh + 12) + 6;
+    ctx.save(); ctx.globalAlpha = clamp01(t - 3.2);
+    box(x, ay, rw, 54, AMB, '', '', { glow: 12 });
+    label('⚠ проверка личности собеседника — пока ни у кого', width / 2, ay + 27, '#fde9c0', 12, 800);
+    ctx.restore();
+  }
+
+  // ── Scene 5: files ──
+  function renderFiles() {
+    customState.t = Math.min(8, (customState.t || 0) + 0.014);
+    const t = customState.t, gap = 14;
+    const pw = Math.min(300, (width - 50 - gap) / 2), ph = height * 0.5, y0 = height * 0.08;
+    const x0 = width / 2 - pw - gap / 2, x1 = x0 + pw + gap;
+    box(x0, y0, pw, ph, EM, '', '', { glow: 12 });
+    label('✔ Не страдает', x0 + pw / 2, y0 + 24, EM, 13.5, 900);
+    label('симметричное шифрование', x0 + pw / 2, y0 + 44, '#9fb2bf', 10, 700);
+    ['📦 архивы с паролем', '💾 зашифрованные бэкапы', '🖴 шифрование диска целиком', '🔐 пароли — в менеджере'].forEach((s, i) => {
+      const p = clamp01(t - i * 0.4);
+      ctx.save(); ctx.globalAlpha = p;
+      box(x0 + 16, y0 + 66 + i * 58, pw - 32, 46, EM, '', '', { glow: 4, lw: 1.5 });
+      label(s, x0 + pw / 2, y0 + 89 + i * 58, '#fff', 11.5, 800);
+      ctx.restore();
+    });
+    box(x1, y0, pw, ph, AMB, '', '', { glow: 12 });
+    label('📤 Отправка человеку', x1 + pw / 2, y0 + 24, AMB, 13.5, 900);
+    label('асимметричное шифрование', x1 + pw / 2, y0 + 44, '#9fb2bf', 10, 700);
+    [['age', 'гибрид с декабря 2025', EM], ['GnuPG', 'постквантовое — экспериментально', AMB]].forEach((r, i) => {
+      const p = clamp01(t - 1 - i * 0.5);
+      ctx.save(); ctx.globalAlpha = p;
+      box(x1 + 16, y0 + 66 + i * 80, pw - 32, 66, r[2], '', '', { glow: 6, lw: 1.5 });
+      label(r[0], x1 + pw / 2, y0 + 90 + i * 80, '#fff', 14, 900);
+      label(r[1], x1 + pw / 2, y0 + 114 + i * 80, r[2], 10, 800);
+      ctx.restore();
+    });
+    // WikiLeaks lesson
+    const wy = y0 + ph + 16, ww = pw * 2 + gap;
+    ctx.save(); ctx.globalAlpha = clamp01(t - 3.5);
+    box(x0, wy, ww, height * 0.26, RED, '', '', { glow: 12, bg: 'rgba(20,6,6,0.92)' });
+    label('Урок WikiLeaks: пароль и файл вместе не отправляют', width / 2, wy + 24, RED, 12.5, 900);
+    const fx = x0 + 60, fy = wy + height * 0.15, gx = x0 + ww - 60;
+    label('📁', fx, fy, '#fff', 26); label('🌐 открытый доступ', gx - 30, fy, RED, 11.5, 800);
+    line(fx + 24, fy, gx - 100, fy, 'rgba(239,68,68,0.5)', 1.5, [5, 5]);
+    flowDots(fx + 24, fy, gx - 100, fy, RED, 0.35, 3, 3);
+    label('фраза опубликована в книге 2011 → файл найден', width / 2, fy + 30, '#f6b9b9', 10.5, 700);
+    ctx.restore();
+  }
+
+  // ── Scene 6: VPN ──
+  function renderVpn() {
+    const ps = !!customState.psk;
+    customState.k = clamp01((customState.k || 0) + (ps ? 0.03 : -0.03));
+    const k = customState.k;
+    const cx = width / 2;
+    // OpenVPN row
+    const rw = Math.min(520, width - 80), x = cx - rw / 2;
+    box(x, height * 0.07, rw, 56, EM, '', '', { glow: 8 });
+    label('✔ OpenVPN · уже умеет X25519MLKEM768', cx, height * 0.07 + 28, '#fff', 12, 800);
+    box(x, height * 0.07 + 70, rw, 56, RED, '', '', { glow: 8 });
+    label('✕ WireGuard · жёстко привязан к Curve25519', cx, height * 0.07 + 98, '#fff', 12, 800);
+    // tunnel
+    const ty = height * 0.5, ax = width * 0.14, bx = width * 0.86;
+    const tc = ps ? VIO : RED;
+    box(ax - 38, ty - 32, 76, 64, CY, '', '', { glow: 8 });
+    label('🧑', ax, ty - 8, '#fff', 22); label('вы', ax, ty + 16, CY, 10, 800);
+    box(bx - 38, ty - 32, 76, 64, CY, '', '', { glow: 8 });
+    label('🌍', bx, ty - 8, '#fff', 22); label('сайты', bx, ty + 16, CY, 10, 800);
+    ctx.save();
+    ctx.strokeStyle = tc; ctx.lineWidth = 16; ctx.globalAlpha = 0.25; ctx.shadowColor = tc; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(ax + 40, ty); ctx.lineTo(bx - 40, ty); ctx.stroke(); ctx.restore();
+    flowDots(ax + 40, ty, bx - 40, ty, tc, 0.4, 5, 3.5);
+    label('туннель WireGuard · ' + (ps ? 'ключ усилен' : 'только Curve25519'), cx, ty - 28, tc, 12, 800);
+    // PSK
+    ctx.save(); ctx.globalAlpha = k;
+    const py = ty + 56;
+    box(cx - 160, py + 10 * (1 - k), 320, 56, VIO, '', '', { glow: 14 });
+    label('постквантовый обмен → общий ключ (PSK)', cx, py + 28 + 10 * (1 - k), '#fff', 11.5, 800);
+    label('WireGuard шифрует уже им', cx, py + 48 + 10 * (1 - k), '#d4b8fa', 10, 700);
+    ctx.restore();
+    // providers
+    label('так делают', cx, height * 0.8, VIO, 12, 800);
+    const cw = Math.min(118, (width - 60) / VPN_PROV.length - 6), px0 = cx - (cw + 6) * VPN_PROV.length / 2;
+    VPN_PROV.forEach((p, i) => box(px0 + i * (cw + 6), height * 0.84, cw, 34, i === 0 ? EM : VIO, p, '', { glow: 4, lw: 1.5 }));
+  }
+
+  // ── Scene 7: passkeys ──
+  function renderPass() {
+    customState.t = (customState.t || 0) + 0.016;
+    const pq = !!customState.pq, t = customState.t;
+    const cy = height * 0.3, cx = width / 2;
+    const sx = width * 0.14, ax = width * 0.86;
+    box(sx - 70, cy - 46, 140, 92, CY, '', '', { glow: 10 });
+    label('🖥 Сайт хранит', sx, cy - 16, '#fff', 11.5, 800);
+    label(pq ? 'ML-DSA публичный' : 'публичный ключ', sx, cy + 8, CY, 11, 800);
+    label('(пароля нет)', sx, cy + 28, '#9fb2bf', 9.5, 700);
+    const ac = pq ? EM : RED;
+    box(ax - 70, cy - 46, 140, 92, ac, '', '', { glow: 14 });
+    label('🕵 Атакующий', ax, cy - 16, '#fff', 11.5, 800);
+    label(pq ? 'не может вывести' : 'выводит приватный', ax, cy + 8, ac, 11, 800);
+    label(pq ? 'ключ' : 'ключ из публичного', ax, cy + 28, ac, 10, 700);
+    line(sx + 72, cy, ax - 72, cy, pq ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.4)', 2, [6, 5]);
+    if (!pq) flowDots(sx + 72, cy, ax - 72, cy, RED, 0.35, 4, 3.5);
+    else {
+      ctx.save(); ctx.strokeStyle = EM; ctx.lineWidth = 6; ctx.shadowColor = EM; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(cx, cy - 36); ctx.lineTo(cx, cy + 36); ctx.stroke(); ctx.restore();
+      label('🧱', cx, cy - 50, '#fff', 20);
+    }
+    label(pq ? '✔ вход в чужой аккаунт невозможен' : '✕ вход в аккаунт жертвы', cx, cy + 62, ac, 13, 900);
+    // timeline
+    const ty = height * 0.62;
+    label('кто уже готов', cx, ty - 28, MAG, 12.5, 800);
+    const items = [
+      ['1Password', 'октябрь · ML-DSA, первым среди менеджеров', EM],
+      ['Yubico', 'ноябрь · бета аппаратных ключей', EM],
+      ['FIDO', 'алгоритмы уже в стандартах', CY],
+      ['Сайты', 'без их поддержки — классические пасскеи', AMB]
+    ];
+    const rw = Math.min(560, width - 80), x = cx - rw / 2;
+    items.forEach((it, i) => {
+      const p = clamp01(t * 0.7 - i * 0.35);
+      ctx.save(); ctx.globalAlpha = p;
+      box(x, ty + i * 46, rw, 38, it[2], '', '', { glow: 4, lw: 1.5 });
+      label(it[0], x + 18, ty + 19 + i * 46, '#fff', 11.5, 900, 'left');
+      label(it[1], x + 120, ty + 19 + i * 46, '#c0d3de', 10, 700, 'left');
+      ctx.restore();
+    });
+  }
+
+  // ── Scene 8: checklist ──
+  function renderEndList() {
+    customState.t = Math.min(8, (customState.t || 0) + 0.014);
+    const t = customState.t;
+    const rw = Math.min(640, width - 80), x = width / 2 - rw / 2, rh = Math.min(68, height * 0.12);
+    label('что сделать лично', width / 2, height * 0.06, EM, 13.5, 800);
+    CHECKS.forEach((c, i) => {
+      const on = t > 1 + i * 0.9, y = height * 0.11 + i * (rh + 10);
+      box(x, y, rw, rh, on ? EM : MUT, '', '', { glow: on ? 10 : 2 });
+      label(c[0], x + 30, y + rh / 2, '#fff', 22);
+      label(c[1], x + 60, y + rh * 0.34, '#fff', 12.5, 900, 'left');
+      mono(c[2], x + 60, y + rh * 0.7, on ? '#bdeed7' : '#7f97a6', 10.5);
+      label(on ? '✔' : '○', x + rw - 30, y + rh / 2, on ? EM : MUT, 20, 900);
+      if (on && !customState['_s' + i]) { customState['_s' + i] = true; addShockwave(x + rw - 30, y + rh / 2, EM, 40); }
+    });
+  }
+
+  // ── Effects ──
+  function renderEffects() {
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.radius += (sw.maxRadius - sw.radius) * 0.12; sw.life -= sw.decay;
+      if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+      ctx.save(); ctx.strokeStyle = sw.color; ctx.globalAlpha = sw.life; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx; sp.y += sp.vy; sp.life -= sp.decay;
+      if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.save(); ctx.fillStyle = sp.color; ctx.globalAlpha = sp.life; ctx.shadowColor = sp.color; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // UI & STORY CONTROLLER
+  // ═══════════════════════════════════════════════════════════════════════════
+  const topNav = document.getElementById('top-nav');
+  const deckScroll = document.getElementById('deck-scroll');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const btnPlay = document.getElementById('btn-play');
+  const btnRestart = document.getElementById('btn-restart');
+  const voiceToggle = document.getElementById('voice-toggle');
+  const progressBar = document.getElementById('progress-bar');
+  const slideCounter = document.getElementById('slide-counter');
+  const captionText = document.getElementById('stage-caption-text');
+  const sceneNote = document.getElementById('stage-scene-note');
+  const btnPresenter = document.getElementById('btn-presenter');
+
+  const storyNavBadges = [];
+  const slideViews = [];
+
+  const LEGENDS = {
+    pq_threat: [[CY, 'норма'], [RED, 'под угрозой'], [EM, 'PQC']],
+    pq_browser: [[CY, 'X25519'], [VIO, 'ML-KEM'], [EM, 'защищено'], [RED, 'уязвимо']],
+    pq_cert: [[RED, 'атака'], [BLUE, 'барьеры'], [VIO, 'дорожная карта']],
+    pq_msg: [[EM, 'готово'], [AMB, 'в пути'], [RED, 'нет']],
+    pq_files: [[EM, 'безопасно'], [AMB, 'при отправке'], [RED, 'ошибка']],
+    pq_vpn: [[EM, 'готово'], [RED, 'без PSK'], [VIO, 'с PSK']],
+    pq_pass: [[CY, 'публичный ключ'], [RED, 'классический'], [EM, 'ML-DSA']],
+    pq_end: [[EM, 'сделано'], [MUT, 'осталось']]
+  };
+  const legendEl = document.getElementById('stage-legend');
+  const stageFade = document.getElementById('stage-fade');
+
+  function updateLegend(index) {
+    const rows = LEGENDS[slidesData[index].mode];
+    if (!rows) { legendEl.style.display = 'none'; return; }
+    legendEl.style.display = 'flex';
+    legendEl.innerHTML = '<div class="legend-title">Обозначения</div>' + rows.map(
+      ([c, l]) => `<div class="legend-item"><span class="legend-dot" style="background:${c};color:${c}"></span>${l}</div>`
+    ).join('');
+  }
+
+  function buildUI() {
+    slidesData.forEach((s, idx) => {
+      if (idx > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'nav-sep'; sep.textContent = '→'; topNav.appendChild(sep);
+      }
+      const b = document.createElement('button');
+      b.className = 'nav-badge' + (idx === 0 ? ' active' : '');
+      b.innerHTML = `<span class="num">${idx + 1}</span><span>${s.storyLabel}</span>`;
+      b.onclick = () => goToSlide(idx, { forceSpeak: voiceToggle.checked });
+      topNav.appendChild(b);
+      storyNavBadges.push(b);
+
+      const slide = document.createElement('div');
+      slide.className = 'slide-view' + (idx === 0 ? ' active' : '');
+      slide.innerHTML = `
+        <div class="slide-tag-line" style="color: ${s.tagColor}">${s.icon} ${s.tag}</div>
+        <h1 class="slide-title">${s.title}</h1>
+        <div class="slide-desc">${s.desc}</div>
+        <div class="callout-box ${s.calloutClass}">${s.callout}</div>
+      `;
+      deckScroll.appendChild(slide);
+      slideViews.push(slide);
+    });
+    updateUI();
+  }
+
+  function goToSlide(index, options = {}) {
+    if (index < 0 || index >= slidesData.length) return;
+    currentSlide = index;
+    if (stageFade) { stageFade.style.transition = 'none'; stageFade.style.opacity = '1'; }
+    initScene(index);
+    updateUI();
+    updatePresenterWindow(index);
+    if (stageFade) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        stageFade.style.transition = 'opacity 0.45s ease'; stageFade.style.opacity = '0';
+      }));
+    }
+    if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+    isPlaying = false; btnPlay.textContent = '▶ Играть'; progressBar.style.width = '0%';
+
+    const shouldSpeak = voiceToggle.checked && options.forceSpeak;
+    if (shouldSpeak) speakSlide(index);
+    else { prefetch(index); prefetch(index + 1); }
+  }
+
+  function updateUI() {
+    btnPrev.disabled = currentSlide === 0;
+    btnNext.disabled = currentSlide === slidesData.length - 1;
+    slideCounter.textContent = `${currentSlide + 1} / ${slidesData.length}`;
+    captionText.textContent = slidesData[currentSlide].caption;
+    if (sceneNote) sceneNote.textContent = slidesData[currentSlide].sceneNote || '';
+    updateLegend(currentSlide);
+    slideViews.forEach((v, i) => v.classList.toggle('active', i === currentSlide));
+    storyNavBadges.forEach((b, i) => b.classList.toggle('active', i === currentSlide));
+    const activeBadge = storyNavBadges[currentSlide];
+    if (activeBadge) activeBadge.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // AUDIO & TTS
+  // ═══════════════════════════════════════════════════════════════════════════
+  let isPlaying = false;
+  let ttsAudio = null;
+  const preloadPool = {};
+  const NARRATION_VERSION = 'pqd-8-20261214-v1';
+  voiceToggle.checked = false;
+
+  function ttsUrl(idx) {
+    const voice = localStorage.getItem('presentationVoiceChoice') || '';
+    return `narration/post_quantum/${__voiceSlug(voice)}/${idx}.mp3?v=${NARRATION_VERSION}`;
+  }
+  function prefetch(idx) {
+    if (idx < 0 || idx >= slidesData.length || preloadPool[idx]) return;
+    const a = new Audio(ttsUrl(idx)); a.preload = 'auto'; preloadPool[idx] = a;
+  }
+  function speakSlide(idx) {
+    if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+    isPlaying = true; btnPlay.textContent = '⏸ Пауза';
+    const audio = preloadPool[idx] || new Audio(ttsUrl(idx));
+    delete preloadPool[idx]; audio.preload = 'auto'; ttsAudio = audio;
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) progressBar.style.width = ((audio.currentTime / audio.duration) * 100) + '%';
+    });
+    audio.addEventListener('ended', () => {
+      isPlaying = false; btnPlay.textContent = '▶ Играть'; progressBar.style.width = '0%';
+      if (currentSlide < slidesData.length - 1) goToSlide(currentSlide + 1, { forceSpeak: true });
+    });
+    audio.play().catch(() => { isPlaying = false; btnPlay.textContent = '▶ Играть'; });
+    prefetch(idx + 1);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PRESENTER WINDOW
+  // ═══════════════════════════════════════════════════════════════════════════
+  let presenterWindow = null;
+  let presenterRenderToken = 0;
+  function getPresenterDoc() { return (presenterWindow && !presenterWindow.closed) ? presenterWindow.document : null; }
+  function formatNarrationHtml(text) {
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sentences = (text.match(/[^.!?…]+[.!?…]+["»)]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
+    const paras = [];
+    for (let i = 0; i < sentences.length; i += 2) paras.push(sentences.slice(i, i + 2).join(' '));
+    return paras.map(p => '<p>' + esc(p) + '</p>').join('') || esc(text);
+  }
+  function renderPresenter(index) {
+    const doc = getPresenterDoc();
+    if (!doc) return;
+    const d = slidesData[index];
+    const token = ++presenterRenderToken;
+    const dotsHtml = slidesData.map((s, i) =>
+      `<button class="p-dot${i === index ? ' active' : ''}" data-slide="${i}" style="--p-dot:${s.tagColor}"></button>`
+    ).join('');
+    doc.body.innerHTML = `
+      <header>
+        <div>
+          <div class="eyebrow">🖥 Пульт докладчика · Постквантовая защита</div>
+          <div class="counter">Слайд ${index + 1} из ${slidesData.length}</div>
+        </div>
+        <button id="closeBtn" class="close" title="Закрыть пульт">✕</button>
+      </header>
+      <main class="notes">
+        <div class="pane-label">Точный текст озвучки &amp; Тезисы</div>
+        <div class="pv-tag" style="color:${d.tagColor}">${d.icon} ${d.tag}</div>
+        <h2>${d.title}</h2>
+        <div id="narrContent" class="pv-text">Загрузка текста озвучки…</div>
+        <div class="pv-callout">${d.callout}</div>
+        ${PRESENTER_TIPS[index] ? `<div class="pv-tip"><span class="pv-tip-label">🎛 Что на сцене</span>${PRESENTER_TIPS[index]}</div>` : ''}
+      </main>
+      <footer>
+        <button id="pPrevBtn" class="p-nav-btn" ${index === 0 ? 'disabled' : ''}>‹</button>
+        <div class="dots-wrap">${dotsHtml}</div>
+        <button id="pNextBtn" class="p-nav-btn" ${index === slidesData.length - 1 ? 'disabled' : ''}>›</button>
+      </footer>
+    `;
+    doc.getElementById('closeBtn').onclick = () => presenterWindow.close();
+    doc.getElementById('pPrevBtn').onclick = () => goToSlide(currentSlide - 1, { forceSpeak: voiceToggle.checked });
+    doc.getElementById('pNextBtn').onclick = () => goToSlide(currentSlide + 1, { forceSpeak: voiceToggle.checked });
+    doc.querySelectorAll('[data-slide]').forEach(b => {
+      b.onclick = () => goToSlide(Number(b.dataset.slide), { forceSpeak: voiceToggle.checked });
+    });
+    fetch(`narration/post_quantum/${index}.json`)
+      .then(r => { if (!r.ok) throw new Error('error'); return r.json(); })
+      .then(p => {
+        if (token !== presenterRenderToken) return;
+        const dDoc = getPresenterDoc();
+        const nEl = dDoc && dDoc.getElementById('narrContent');
+        if (nEl) nEl.innerHTML = formatNarrationHtml(p.text);
+      })
+      .catch(() => {
+        const dDoc = getPresenterDoc();
+        const nEl = dDoc && dDoc.getElementById('narrContent');
+        if (nEl) nEl.innerHTML = `<p>${d.desc}</p>`;
+      });
+  }
+  function updatePresenterWindow(index) { if (getPresenterDoc()) renderPresenter(index); }
+
+  async function openPresenter() {
+    if (presenterWindow && !presenterWindow.closed) { presenterWindow.focus(); renderPresenter(currentSlide); return; }
+    if ('documentPictureInPicture' in window) {
+      try {
+        presenterWindow = await documentPictureInPicture.requestWindow({
+          width: Math.max(380, Math.min(540, Math.round(screen.availWidth * 0.26))),
+          height: Math.max(540, Math.round(screen.availHeight * 0.88)),
+          disallowReturnToOpener: true
+        });
+      } catch (e) { presenterWindow = null; }
+    }
+    if (!presenterWindow) presenterWindow = window.open('', 'pp-presenter', 'popup=yes,width=520,height=760,resizable=yes,scrollbars=yes');
+    if (!presenterWindow) { alert('Браузер заблокировал всплывающее окно. Разрешите всплывающие окна для пульта.'); return; }
+    presenterWindow.document.write(`<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Пульт докладчика — Постквантовая защита</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: #061019; color: #bfd6e0; font-family: 'Inter', -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #0a1a24; border-bottom: 1px solid rgba(34,211,238,.25); z-index: 10; }
+    .eyebrow { color: #22d3ee; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .counter { margin-top: 4px; color: #7f97a6; font-size: 11px; font-weight: 700; }
+    .close { width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.1); background: #11202b; color: #a5bccb; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .close:hover { background: rgba(34,211,238,.25); color: #fff; }
+    .notes { flex: 1; padding: 24px 22px 90px; overflow-y: auto; }
+    .pane-label { margin-bottom: 16px; color: #5f7686; font-size: 10px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+    .pv-tag { font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    h2 { margin: 10px 0 18px; color: #eef7fb; font-size: 24px; line-height: 1.2; font-weight: 800; }
+    .pv-text { font-size: 16px; line-height: 1.65; color: #d4e6ef; }
+    .pv-text p { margin-bottom: 14px; }
+    .pv-text p:first-child { font-weight: 600; color: #f0f9ff; }
+    .pv-callout { margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: rgba(168,85,247,.1); border-left: 4px solid #a855f7; color: #e2ccfb; font-size: 14px; line-height: 1.5; }
+    .pv-tip { margin-top: 14px; padding: 13px 15px; border-radius: 10px; background: rgba(16,185,129,.08); border: 1px dashed rgba(16,185,129,.4); color: #bdeed7; font-size: 13.5px; line-height: 1.55; }
+    .pv-tip a,.pv-text a{color:#67e8f9}
+    .pv-tip b { color: #eafff5; font-weight: 700; }
+    .pv-tip-label { display: block; margin-bottom: 6px; color: #10b981; font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+    footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #0a1a24; border-top: 1px solid rgba(34,211,238,.25); z-index: 10; }
+    .p-nav-btn { width: 36px; height: 36px; font-size: 20px; font-weight: bold; border: 1px solid rgba(255,255,255,.1); background: #11202b; color: #a5bccb; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .p-nav-btn:hover:not(:disabled) { border-color: #22d3ee; color: #fff; background: rgba(34,211,238,.2); }
+    .p-nav-btn:disabled { opacity: .25; cursor: default; }
+    .dots-wrap { flex: 1; display: flex; justify-content: center; gap: 6px; }
+    .p-dot { width: 8px; height: 8px; border-radius: 50%; border: 0; background: #2b3f4d; cursor: pointer; transition: all 0.2s; }
+    .p-dot.active { width: 22px; border-radius: 4px; background: var(--p-dot); box-shadow: 0 0 10px var(--p-dot); }
+  </style>
+</head>
+<body></body>
+</html>`);
+    presenterWindow.document.close();
+    presenterWindow.addEventListener('pagehide', () => { btnPresenter.textContent = '🖥 Пульт'; });
+    btnPresenter.textContent = '🖥 Пульт открыт';
+    renderPresenter(currentSlide);
+    presenterWindow.focus();
+  }
+
+  // ── Event Listeners ──
+  btnPrev.onclick = () => goToSlide(currentSlide - 1, { forceSpeak: voiceToggle.checked });
+  btnNext.onclick = () => goToSlide(currentSlide + 1, { forceSpeak: voiceToggle.checked });
+  btnRestart.onclick = () => goToSlide(0, { forceSpeak: voiceToggle.checked });
+  btnPresenter.onclick = openPresenter;
+  btnPlay.onclick = () => {
+    if (isPlaying && ttsAudio) { ttsAudio.pause(); isPlaying = false; btnPlay.textContent = '▶ Играть'; }
+    else if (!isPlaying && ttsAudio) { ttsAudio.play(); isPlaying = true; btnPlay.textContent = '⏸ Пауза'; }
+    else speakSlide(currentSlide);
+  };
+  voiceToggle.addEventListener('change', () => {
+    if (!voiceToggle.checked && ttsAudio) {
+      ttsAudio.pause(); ttsAudio = null; isPlaying = false;
+      btnPlay.textContent = '▶ Играть'; progressBar.style.width = '0%';
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); btnNext.click(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); btnPrev.click(); }
+    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); openPresenter(); }
+  });
+
+  // ── Boot ──
+  resizeCanvas();
+  buildUI();
+  const hashSlide = parseInt((location.hash || '').replace('#', ''), 10);
+  const startIndex = Number.isInteger(hashSlide) && hashSlide >= 1 && hashSlide <= slidesData.length ? hashSlide - 1 : 0;
+  currentSlide = startIndex;
+  initScene(startIndex);
+  updateUI();
+  prefetch(startIndex);
+  prefetch(startIndex + 1);
+  requestAnimationFrame(animate);
+  /* ── remote slide sync (active only with ?room=) ── */
+  if (window.PrezaSync && window.PrezaSync.active) {
+    var __prezaApplying = false, __lastApplied = '';
+    var __sync = window.PrezaSync.attach({
+      deckId: 'post_quantum',
+      getState: function () { return { slide: currentSlide, voiceOn: !!voiceToggle.checked, playing: !!isPlaying }; },
+      applyState: function (s) {
+        var __k = s.slide + '|' + (!!s.voiceOn) + '|' + (!!s.playing);
+        if (__k === __lastApplied) return;
+        __lastApplied = __k;
+        __prezaApplying = true;
+        try {
+          if (typeof s.voiceOn === 'boolean') voiceToggle.checked = s.voiceOn;
+          if (typeof s.slide === 'number' && s.slide !== currentSlide) {
+            goToSlide(s.slide, { forceSpeak: !!(s.voiceOn && s.playing) });
+          } else {
+            if (!s.voiceOn && ttsAudio) { ttsAudio.pause(); ttsAudio = null; isPlaying = false; btnPlay.textContent = '▶ Играть'; progressBar.style.width = '0%'; }
+            else if (s.playing && !isPlaying) { if (ttsAudio) { ttsAudio.play(); isPlaying = true; btnPlay.textContent = '⏸ Пауза'; } else if (s.voiceOn) { speakSlide(currentSlide); } }
+            else if (!s.playing && isPlaying && ttsAudio) { ttsAudio.pause(); isPlaying = false; btnPlay.textContent = '▶ Играть'; }
+          }
+        } finally { __prezaApplying = false; }
+      }
+    });
+    var __pub = function () { if (!__prezaApplying) __sync.publish(); };
+    var __origGo = goToSlide; goToSlide = function (i, o) { __origGo(i, o); __pub(); };
+    var __origPlay = btnPlay.onclick; btnPlay.onclick = function (e) { if (__origPlay) __origPlay.call(this, e); __pub(); };
+    voiceToggle.addEventListener('change', __pub);
+    __pub();
+  }
+})();
+</script>
+</body>
+</html>
