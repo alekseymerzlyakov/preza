@@ -551,7 +551,32 @@
       opacity: 0;
       background: radial-gradient(circle at 60% 50%, #0a2029 0%, #04070c 80%);
     }
-  .chk-link{color:#67e8f9;font-weight:700;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;cursor:pointer;word-break:break-all}.chk-link:hover{color:#fff}
+  
+    /* ── How-to overlay ── */
+    .howto{position:absolute;left:24px;right:24px;top:64px;bottom:96px;z-index:20;display:none;flex-direction:column;gap:14px;padding:20px 22px;border-radius:16px;background:rgba(4,10,16,.96);border:1px solid rgba(34,211,238,.4);box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:auto}
+    .howto.open{display:flex;animation:slideFade .3s ease-out}
+    .howto-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .howto-title{font-size:1.15rem;font-weight:900;color:#fff;letter-spacing:-.02em}
+    .howto-x{width:30px;height:30px;border-radius:8px;border:1px solid var(--border-light);background:rgba(255,255,255,.05);color:#a5bccb;cursor:pointer;font-size:14px;font-weight:800}
+    .howto-x:hover{background:rgba(34,211,238,.25);color:#fff}
+    .howto-cols{display:flex;gap:16px;flex:1;min-height:0}
+    .howto-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+    .howto-col h3{font-size:.78rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+    .hstep{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--border-light);opacity:0;transform:translateY(10px);font-size:.95rem;line-height:1.45;color:#dbe9f0}
+    .howto.open .hstep{animation:hstepIn .45s ease-out forwards;animation-delay:calc(var(--i)*.35s)}
+    @keyframes hstepIn{to{opacity:1;transform:none}}
+    .hstep .n{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.8rem;color:#04141a;background:var(--hc,#22d3ee)}
+    .hstep b{color:#fff}
+    .hstep code{font-family:'JetBrains Mono',monospace;font-size:.85em;padding:1px 6px;border-radius:5px;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.3);color:#e6d4fc}
+    .hstep.ok{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.09)}
+    .hmock{margin-top:2px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0b1218;overflow:hidden;font-family:'JetBrains Mono',monospace;font-size:.74rem;opacity:0}
+    .howto.open .hmock{animation:hstepIn .5s ease-out forwards;animation-delay:calc(var(--i)*.35s)}
+    .hmock .bar{display:flex;gap:6px;padding:7px 10px;background:#15202a;color:#8fa3b3;align-items:center}
+    .hmock .tab{padding:2px 8px;border-radius:5px;color:#8fa3b3}.hmock .tab.on{background:#22d3ee;color:#04141a;font-weight:800}
+    .hmock .body{padding:10px 12px;color:#9fb2bf;line-height:1.7}
+    .hmock .hit{color:#10b981;font-weight:800;background:rgba(16,185,129,.14);padding:1px 4px;border-radius:4px}
+    .howto-foot{font-size:.78rem;color:#8fa3b3}
+    .chk-link{color:#67e8f9;font-weight:700;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;cursor:pointer;word-break:break-all}.chk-link:hover{color:#fff}
   </style>
 </head>
 <body>
@@ -605,6 +630,7 @@
         <div class="hud-controls-group" id="hud-actions"></div>
       </div>
 
+      <div class="howto" id="howto"></div>
       <div class="interactive-dock" id="interactive-dock"></div>
 
       <div class="stage-hud-bottom">
@@ -891,6 +917,61 @@
     ['🔑', 'Пасскеи', 'проверить на webauthn.io']
   ];
 
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // HOW-TO (инструкции, которые есть в статье)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const A = (u, t) => `<a class="chk-link" href="${u}" target="_blank" rel="noopener">${t || u.replace('https://', '')}</a>`;
+  const HOWTO = {
+    pq_browser: {
+      title: '📋 Как проверить: браузер и сайт',
+      cols: [
+        { h: 'A · Поддерживает ли мой браузер', c: CY, steps: [
+          `Откройте ${A('https://pq.cloudflareresearch.com')}`,
+          `Найдите строку <b>«You are using X25519MLKEM768 which is post-quantum secure.»</b>`,
+          { ok: 1, t: 'Строка есть — браузер защищён. Нет строки — пока не поддерживает.' }
+        ] },
+        { h: 'B · Защищён ли конкретный сайт (Chrome)', c: VIO, steps: [
+          'Зайдите на нужный сайт',
+          'Откройте «Инструменты разработчика» — например, клавишей <b>F12</b>',
+          'Перейдите на вкладку <b>«Безопасность»</b>',
+          'Найдите <code>X25519MLKEM768</code> в описании защищённого соединения'
+        ], mock: true }
+      ],
+      foot: 'Источник: раздел «Веб-браузеры» статьи Медузы. Про включение в настройках статья ничего не говорит.'
+    },
+    pq_pass: {
+      title: '📋 Как попробовать постквантовый пасскей',
+      cols: [
+        { h: 'Проверка', c: MAG, steps: [
+          `Откройте ${A('https://webauthn.io')}`,
+          'Создайте пасскей через менеджер паролей или ключ, где есть постквантовая поддержка (1Password, Yubico в бете)',
+          { ok: 1, t: 'Без поддержки со стороны сайта менеджер создаст классический пасскей — это нормально.' }
+        ] },
+        { h: 'Потом', c: EM, steps: [
+          'Когда сервис добавит поддержку — он сам предложит создать новый пасскей',
+          'Согласиться и заменить старый на постквантовый'
+        ] }
+      ],
+      foot: 'Источник: раздел «Пасскеи». Названий кнопок статья не даёт, поэтому шаги общие.'
+    }
+  };
+  const howtoEl = document.getElementById('howto');
+  function closeHowto() { howtoEl.classList.remove('open'); }
+  function openHowto(mode) {
+    const d = HOWTO[mode]; if (!d) return;
+    let i = 0;
+    howtoEl.innerHTML = `<div class="howto-head"><div class="howto-title">${d.title}</div><button class="howto-x" id="howto-x">✕</button></div>
+      <div class="howto-cols">${d.cols.map(col => `<div class="howto-col" style="--hc:${col.c}"><h3 style="color:${col.c}">${col.h}</h3>${
+        col.steps.map((st, k) => {
+          const ok = typeof st === 'object', txt = ok ? st.t : st;
+          return `<div class="hstep${ok ? ' ok' : ''}" style="--i:${i++}">${ok ? '<span class="n">✔</span>' : `<span class="n">${k + 1}</span>`}<div>${txt}</div></div>`;
+        }).join('')}${col.mock ? `<div class="hmock" style="--i:${i++}"><div class="bar"><span>DevTools</span><span class="tab">Elements</span><span class="tab">Network</span><span class="tab on">Безопасность</span></div><div class="body">Connection — <span style="color:#fff">защищено</span><br>Протокол: TLS 1.3<br>Обмен ключами: <span class="hit">X25519MLKEM768</span></div></div>` : ''}</div>`).join('')}</div>
+      <div class="howto-foot">${d.foot}</div>`;
+    howtoEl.classList.add('open');
+    document.getElementById('howto-x').onclick = closeHowto;
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // SCENE INITIALIZATION
   // ═══════════════════════════════════════════════════════════════════════════
@@ -901,6 +982,7 @@
     if (mode === 'pq_browser') customState.hybrid = true;
     else if (mode === 'pq_vpn') customState.psk = false;
     else if (mode === 'pq_pass') customState.pq = false;
+    closeHowto();
     renderHUDControls(slideIndex);
   }
 
@@ -931,6 +1013,7 @@
       b.innerHTML = customState.pq ? '🔀 Вернуть классический' : '🔀 Перейти на ML-DSA';
     });
     else if (mode === 'pq_end') hudBtn('✔ Отметить', () => { customState.t = 0; });
+    if (HOWTO[mode]) hudBtn('📋 Как проверить', () => openHowto(mode));
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -983,9 +1066,9 @@
     customState.t = Math.min(3.2, (customState.t || 0) + 0.008);
     const t = customState.t, phase = t < 1 ? 0 : t < 2 ? 1 : 2;
     if (t < 2) customState._w = false;
-    const cx = width / 2, cy = height * 0.5;
+    const cx = width / 2, cy = height * 0.46;
     const col = phase === 0 ? CY : phase === 1 ? RED : EM;
-    const rx = Math.min(width * 0.36, 330), ry = height * 0.33;
+    const rx = Math.min(width * 0.36, 330), ry = height * 0.28;
     const cw = Math.min(190, width * 0.26), ch = 62;
     AREAS.forEach((a, i) => {
       const ang = -Math.PI / 2 + i * Math.PI / 3;
@@ -1040,7 +1123,7 @@
       label('постквантовой части нет', mx, y + 62, MUT, 11, 700);
     }
     // interceptor
-    const iy = height * 0.58, iw = Math.min(380, width * 0.55);
+    const iy = height * 0.5, iw = Math.min(380, width * 0.55);
     const ic = hy ? EM : RED;
     line(mx, y + bh + 22, mx, iy, 'rgba(148,163,184,0.3)', 1.5, [4, 4]);
     flowDots(mx, y + bh + 22, mx, iy, ic, 0.45, 3, 3);
@@ -1050,10 +1133,10 @@
     label(hy ? 'гибрид: безопасно, если устоял хотя бы один' : 'и сегодняшние записи расшифруются потом', mx, iy + 74, '#9fb2bf', 10, 700);
     // browser badges
     const bx0 = width / 2 - (BROWSERS.length * 74) / 2;
-    label('поддерживают X25519MLKEM768', width / 2, height * 0.83, CY, 11.5, 800);
+    label('поддерживают X25519MLKEM768', width / 2, height * 0.72, CY, 11.5, 800);
     BROWSERS.forEach((b, i) => {
       const x = bx0 + i * 74;
-      box(x + 3, height * 0.86, 68, 28, EM, b, '', { glow: 4, lw: 1.5 });
+      box(x + 3, height * 0.75, 68, 28, EM, b, '', { glow: 4, lw: 1.5 });
     });
     // sites bar
     label('сайты Cloudflare с поддержкой · ≈31%', width / 2, height * 0.04 + 6, AMB, 12, 800);
@@ -1086,8 +1169,8 @@
     });
     ctx.restore();
     // roadmap
-    const ty = height * 0.7, tx0 = width * 0.1, tx1 = width * 0.9;
-    label('дорожная карта постквантовых сертификатов', width / 2, height * 0.56, CY, 12.5, 800);
+    const ty = height * 0.66, tx0 = width * 0.1, tx1 = width * 0.9;
+    label('дорожная карта постквантовых сертификатов', width / 2, height * 0.53, CY, 12.5, 800);
     line(tx0, ty, tx1, ty, 'rgba(148,163,184,0.4)', 2);
     const MS = [
       { f: 0.05, t: 'конец 2025', s: 'Google + Cloudflare тестируют в Chrome', c: CY },
@@ -1109,10 +1192,10 @@
   function renderMsg() {
     customState.t = Math.min(6, (customState.t || 0) + 0.014);
     const t = customState.t;
-    const rw = Math.min(620, width - 90), x = width / 2 - rw / 2, rh = Math.min(84, height * 0.14);
+    const rw = Math.min(620, width - 90), x = width / 2 - rw / 2, rh = Math.min(70, height * 0.115);
     label('постквантовое согласование ключей', width / 2, height * 0.06, EM, 13, 800);
     MSGS.forEach((m, i) => {
-      const p = clamp01(t - i * 0.6), y = height * 0.12 + i * (rh + 12);
+      const p = clamp01(t - i * 0.6), y = height * 0.11 + i * (rh + 10);
       ctx.save(); ctx.globalAlpha = p;
       box(x, y + (1 - p) * 16, rw, rh, m.color, '', '', { glow: 10 });
       label(m.mark, x + 34, y + rh / 2 + (1 - p) * 16, m.color, 26, 900);
@@ -1121,7 +1204,7 @@
       bar(x + rw * 0.52, y + rh / 2 - 6 + (1 - p) * 16, rw * 0.4, 12, clamp01((t - i * 0.6 - 0.4) * 0.8) * m.f, m.color);
       ctx.restore();
     });
-    const ay = height * 0.12 + 4 * (rh + 12) + 6;
+    const ay = height * 0.11 + 4 * (rh + 10) + 4;
     ctx.save(); ctx.globalAlpha = clamp01(t - 3.2);
     box(x, ay, rw, 54, AMB, '', '', { glow: 12 });
     label('⚠ проверка личности собеседника — пока ни у кого', width / 2, ay + 27, '#fde9c0', 12, 800);
@@ -1132,12 +1215,12 @@
   function renderFiles() {
     customState.t = Math.min(8, (customState.t || 0) + 0.014);
     const t = customState.t, gap = 14;
-    const pw = Math.min(300, (width - 50 - gap) / 2), ph = height * 0.5, y0 = height * 0.08;
+    const pw = Math.min(300, (width - 50 - gap) / 2), ph = height * 0.47, y0 = height * 0.06;
     const x0 = width / 2 - pw - gap / 2, x1 = x0 + pw + gap;
     box(x0, y0, pw, ph, EM, '', '', { glow: 12 });
     label('✔ Не страдает', x0 + pw / 2, y0 + 24, EM, 13.5, 900);
     label('симметричное шифрование', x0 + pw / 2, y0 + 44, '#9fb2bf', 10, 700);
-    ['📦 архивы с паролем', '💾 зашифрованные бэкапы', '🖴 шифрование диска целиком', '🔐 пароли — в менеджере'].forEach((s, i) => {
+    ['📦 архивы с паролем', '💾 зашифрованные бэкапы', '💽 шифрование диска целиком', '🔐 пароли — в менеджере'].forEach((s, i) => {
       const p = clamp01(t - i * 0.4);
       ctx.save(); ctx.globalAlpha = p;
       box(x0 + 16, y0 + 66 + i * 58, pw - 32, 46, EM, '', '', { glow: 4, lw: 1.5 });
@@ -1158,9 +1241,9 @@
     // WikiLeaks lesson
     const wy = y0 + ph + 16, ww = pw * 2 + gap;
     ctx.save(); ctx.globalAlpha = clamp01(t - 3.5);
-    box(x0, wy, ww, height * 0.26, RED, '', '', { glow: 12, bg: 'rgba(20,6,6,0.92)' });
+    box(x0, wy, ww, height * 0.22, RED, '', '', { glow: 12, bg: 'rgba(20,6,6,0.92)' });
     label('Урок WikiLeaks: пароль и файл вместе не отправляют', width / 2, wy + 24, RED, 12.5, 900);
-    const fx = x0 + 60, fy = wy + height * 0.15, gx = x0 + ww - 60;
+    const fx = x0 + 60, fy = wy + height * 0.12, gx = x0 + ww - 60;
     label('📁', fx, fy, '#fff', 26); label('🌐 открытый доступ', gx - 30, fy, RED, 11.5, 800);
     line(fx + 24, fy, gx - 100, fy, 'rgba(239,68,68,0.5)', 1.5, [5, 5]);
     flowDots(fx + 24, fy, gx - 100, fy, RED, 0.35, 3, 3);
@@ -1181,7 +1264,7 @@
     box(x, height * 0.07 + 70, rw, 56, RED, '', '', { glow: 8 });
     label('✕ WireGuard · жёстко привязан к Curve25519', cx, height * 0.07 + 98, '#fff', 12, 800);
     // tunnel
-    const ty = height * 0.5, ax = width * 0.14, bx = width * 0.86;
+    const ty = height * 0.43, ax = width * 0.14, bx = width * 0.86;
     const tc = ps ? VIO : RED;
     box(ax - 38, ty - 32, 76, 64, CY, '', '', { glow: 8 });
     label('🧑', ax, ty - 8, '#fff', 22); label('вы', ax, ty + 16, CY, 10, 800);
@@ -1200,16 +1283,16 @@
     label('WireGuard шифрует уже им', cx, py + 48 + 10 * (1 - k), '#d4b8fa', 10, 700);
     ctx.restore();
     // providers
-    label('так делают', cx, height * 0.8, VIO, 12, 800);
+    label('так делают', cx, height * 0.7, VIO, 12, 800);
     const cw = Math.min(118, (width - 60) / VPN_PROV.length - 6), px0 = cx - (cw + 6) * VPN_PROV.length / 2;
-    VPN_PROV.forEach((p, i) => box(px0 + i * (cw + 6), height * 0.84, cw, 34, i === 0 ? EM : VIO, p, '', { glow: 4, lw: 1.5 }));
+    VPN_PROV.forEach((p, i) => box(px0 + i * (cw + 6), height * 0.74, cw, 34, i === 0 ? EM : VIO, p, '', { glow: 4, lw: 1.5 }));
   }
 
   // ── Scene 7: passkeys ──
   function renderPass() {
     customState.t = (customState.t || 0) + 0.016;
     const pq = !!customState.pq, t = customState.t;
-    const cy = height * 0.3, cx = width / 2;
+    const cy = height * 0.24, cx = width / 2;
     const sx = width * 0.14, ax = width * 0.86;
     box(sx - 70, cy - 46, 140, 92, CY, '', '', { glow: 10 });
     label('🖥 Сайт хранит', sx, cy - 16, '#fff', 11.5, 800);
@@ -1229,7 +1312,7 @@
     }
     label(pq ? '✔ вход в чужой аккаунт невозможен' : '✕ вход в аккаунт жертвы', cx, cy + 62, ac, 13, 900);
     // timeline
-    const ty = height * 0.62;
+    const ty = height * 0.5;
     label('кто уже готов', cx, ty - 28, MAG, 12.5, 800);
     const items = [
       ['1Password', 'октябрь · ML-DSA, первым среди менеджеров', EM],
@@ -1241,9 +1324,9 @@
     items.forEach((it, i) => {
       const p = clamp01(t * 0.7 - i * 0.35);
       ctx.save(); ctx.globalAlpha = p;
-      box(x, ty + i * 46, rw, 38, it[2], '', '', { glow: 4, lw: 1.5 });
-      label(it[0], x + 18, ty + 19 + i * 46, '#fff', 11.5, 900, 'left');
-      label(it[1], x + 120, ty + 19 + i * 46, '#c0d3de', 10, 700, 'left');
+      box(x, ty + i * 40, rw, 34, it[2], '', '', { glow: 4, lw: 1.5 });
+      label(it[0], x + 18, ty + 17 + i * 40, '#fff', 11.5, 900, 'left');
+      label(it[1], x + 120, ty + 17 + i * 40, '#c0d3de', 10, 700, 'left');
       ctx.restore();
     });
   }
@@ -1252,10 +1335,10 @@
   function renderEndList() {
     customState.t = Math.min(8, (customState.t || 0) + 0.014);
     const t = customState.t;
-    const rw = Math.min(640, width - 80), x = width / 2 - rw / 2, rh = Math.min(68, height * 0.12);
+    const rw = Math.min(640, width - 80), x = width / 2 - rw / 2, rh = Math.min(58, height * 0.095);
     label('что сделать лично', width / 2, height * 0.06, EM, 13.5, 800);
     CHECKS.forEach((c, i) => {
-      const on = t > 1 + i * 0.9, y = height * 0.11 + i * (rh + 10);
+      const on = t > 1 + i * 0.9, y = height * 0.1 + i * (rh + 8);
       box(x, y, rw, rh, on ? EM : MUT, '', '', { glow: on ? 10 : 2 });
       label(c[0], x + 30, y + rh / 2, '#fff', 22);
       label(c[1], x + 60, y + rh * 0.34, '#fff', 12.5, 900, 'left');
