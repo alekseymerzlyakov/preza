@@ -602,7 +602,7 @@
         <button id="btn-play" class="ctl-btn primary">▶ Играть</button>
         <button id="btn-restart" class="ctl-btn ghost icon-only" title="В начало">↺</button>
         <div class="deck-progress"><div class="deck-progress-fill" id="progress-bar"></div></div>
-        <span class="slide-counter-badge" id="slide-counter">1 / 8</span>
+        <span class="slide-counter-badge" id="slide-counter">1 / 10</span>
         <label class="voice-toggle-label" title="Озвучка (TTS)" aria-label="Голос">
           <input type="checkbox" id="voice-toggle">
           <span class="v-icon">🗣️</span>
@@ -732,6 +732,24 @@
       desc: `<span class="hl-cyan">1.</span> Проверить браузер на <a class="chk-link" href="https://pq.cloudflareresearch.com" target="_blank" rel="noopener">pq.cloudflareresearch.com</a>. <span class="hl-cyan">2.</span> Проверить важный сайт: F12 → «Безопасность» → X25519MLKEM768. <span class="hl-cyan">3.</span> Пароли от архивов и дисков — в менеджер паролей. <span class="hl-cyan">4.</span> Файлы людям — через age или GnuPG, пароль отдельно. <span class="hl-cyan">5.</span> VPN — с постквантовым обменом. <span class="hl-cyan">6.</span> Пасскеи — попробовать на <a class="chk-link" href="https://webauthn.io" target="_blank" rel="noopener">webauthn.io</a> и ждать предложений сервисов.`,
       callout: `<b>Вывод:</b> паниковать рано — индустрия уже перестраивается. Наша часть — обновления, правильный VPN, менеджер паролей и аккуратная передача файлов.`,
       calloutClass: 'emerald'
+    },
+    {
+      icon: '🛠', tag: 'Наши продукты · Corezoid и Simulator', tagColor: CY, storyLabel: 'Нам: делаем', mode: 'pq_do',
+      caption: 'Шесть шагов, которые понятны уже сейчас и не требуют ответов от других команд',
+      sceneNote: 'Справа у каждой строки — область из статьи, к которой она относится. Кнопка проигрывает список заново.',
+      title: 'У нас: что понятно и что делаем',
+      desc: `Мы посмотрели свои репозитории и заметки. Сразу ясно шесть шагов: <span class="hl-cyan">проверить TLS</span> на публичных хостах и добавить HSTS и CSP, <span class="hl-emerald">убрать токены</span> из открытых файлов в Keychain, договориться об <span class="hl-amber">age</span> для обмена файлами, <span class="hl-blue">добавить проверку TLS в автотесты</span>, заменить SHA-1 в подписи запросов Corezoid и заложить смену алгоритма в новый MCP-брокер.`,
+      callout: `<b>Постквантовой правки кода не требуют:</b> HS256-токены, SHA-256 и Fernet — симметричные, у нас в порядке.`,
+      calloutClass: 'cyan'
+    },
+    {
+      icon: '❓', tag: 'Наши продукты · вопросы командам', tagColor: AMB, storyLabel: 'Нам: узнать', mode: 'pq_ask',
+      caption: 'Четыре вопроса к командам и три вещи, за которыми просто следим',
+      sceneNote: 'Колонки — кому задаём вопрос. Внизу — что зависит от вендоров и мы только наблюдаем.',
+      title: 'С чем разобраться и кого спросить',
+      desc: `Часть ответов в наших репозиториях не найти: код серверов и конфиги у других команд. <span class="hl-cyan">DevOps:</span> отдают ли границы <span class="mono">X25519MLKEM768</span>. <span class="hl-violet">Команда account:</span> есть ли пасскеи и 2FA и каким алгоритмом подписаны токены. <span class="hl-amber">IT:</span> какой VPN и есть ли в нём постквантовый обмен. <span class="hl-emerald">Unibank:</span> какой тип ключа у сертификатов УЦ 2026 года.`,
+      callout: `<b>Следим:</b> звонки (LiveKit, Twilio, Amazon Connect) и провайдеры электронной подписи — их постквантовую готовность решают вендоры.`,
+      calloutClass: 'amber'
     }
   ];
 
@@ -744,7 +762,9 @@
     'Слева безопасная зона, справа — отправка. Кнопка <b>«📤 Отправить»</b> запускает файл по двум путям: пароль отдельно (зелёный) и пароль вместе с файлом (красный, WikiLeaks).',
     'Кнопка <b>«🛡 Добавить PSK»</b> превращает красный туннель WireGuard в зелёный. Объясни: сам WireGuard не менялся, ключ договаривается постквантовым алгоритмом.',
     'Кнопка <b>«🔀 Классический / ML-DSA»</b>: слева атака из публичного ключа в приватный, в режиме ML-DSA она упирается в стену. Покажи <a class="chk-link" href="https://webauthn.io" target="_blank" rel="noopener">webauthn.io</a> как место для эксперимента.',
-    'Кнопка <b>«✔ Отметить»</b> проставляет шесть галочек. Финал: паниковать рано, но шесть шагов сделать можно и нужно.'
+    'Кнопка <b>«✔ Отметить»</b> проставляет шесть галочек. Финал: паниковать рано, но шесть шагов сделать можно и нужно.',
+    'Шесть строк появляются по очереди, справа — область из статьи. Главное: первые два шага (TLS на границе и токены в Keychain) дешёвые и не ждут ничьих ответов.',
+    'Четыре колонки — кого спрашиваем. Подчеркни: ответов на эти вопросы в наших репозиториях нет, код серверов у других команд. Внизу — то, что зависит от вендоров, мы просто следим.'
   ];
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1012,7 +1032,7 @@
       customState.pq = !customState.pq;
       b.innerHTML = customState.pq ? '🔀 Вернуть классический' : '🔀 Перейти на ML-DSA';
     });
-    else if (mode === 'pq_end') hudBtn('✔ Отметить', () => { customState.t = 0; });
+    else if (mode === 'pq_end' || mode === 'pq_do' || mode === 'pq_ask') hudBtn('↺ Заново', () => { customState.t = 0; });
     if (HOWTO[mode]) hudBtn('📋 Как проверить', () => openHowto(mode));
   }
 
@@ -1021,7 +1041,8 @@
   // ═══════════════════════════════════════════════════════════════════════════
   const RENDERERS = {
     pq_threat: renderThreat, pq_browser: renderBrowser, pq_cert: renderCert, pq_msg: renderMsg,
-    pq_files: renderFiles, pq_vpn: renderVpn, pq_pass: renderPass, pq_end: renderEndList
+    pq_files: renderFiles, pq_vpn: renderVpn, pq_pass: renderPass, pq_end: renderEndList,
+    pq_do: renderDo, pq_ask: renderAsk
   };
   function animate() {
     requestAnimationFrame(animate);
@@ -1348,6 +1369,64 @@
     });
   }
 
+  // ── Scene 9: what we do ──
+  const DO_ROWS = [
+    ['🌐', 'Проверить TLS на публичных хостах + HSTS и CSP', 'гибридный обмен ключами на границе · DevOps', 'Браузер', CY],
+    ['🔐', 'Секреты и токены — в системное хранилище', 'не держать в открытых файлах и в git · при находке перевыпустить', 'Пароли', EM],
+    ['📦', 'Файлы наружу — через age, пароль отдельно', 'QA-пакеты и отчёты при передаче наружу', 'Файлы', AMB],
+    ['🧪', 'Проверка TLS в автотестах', 'добавить как регулярную проверку', 'Браузер', CY],
+    ['✍️', 'Подпись API-запросов: уйти от SHA-1 к HMAC-SHA256', 'с обратной совместимостью', 'Подписи', BLUE],
+    ['🤖', 'MCP OAuth-брокер: короткие токены, aud, смена алгоритма', 'пока на проектировании — заложить сразу', 'Пасскеи', MAG]
+  ];
+  function renderDo() {
+    customState.t = Math.min(8, (customState.t || 0) + 0.014);
+    const t = customState.t;
+    const rw = Math.min(700, width - 70), x = width / 2 - rw / 2, rh = Math.min(62, height * 0.1);
+    label('понятно уже сейчас', width / 2, height * 0.06, CY, 13.5, 800);
+    DO_ROWS.forEach((r, i) => {
+      const p = clamp01(t - i * 0.7), y = height * 0.11 + i * (rh + 9), oy = (1 - p) * 18;
+      ctx.save(); ctx.globalAlpha = p;
+      box(x, y + oy, rw, rh, r[4], '', '', { glow: 8 });
+      label(r[0], x + 28, y + oy + rh / 2, '#fff', 20);
+      label(r[1], x + 54, y + oy + rh * 0.34, '#fff', 11, 800, 'left');
+      label(r[2], x + 54, y + oy + rh * 0.72, '#9fb2bf', 9, 700, 'left');
+      box(x + rw - 96, y + oy + rh / 2 - 13, 84, 26, r[4], r[3], '', { glow: 2, lw: 1.5, radius: 13 });
+      ctx.restore();
+      if (p > 0.99 && !customState['_s' + i]) { customState['_s' + i] = true; addShockwave(x + 28, y + rh / 2, r[4], 34); }
+    });
+  }
+
+  // ── Scene 10: what to ask ──
+  const ASK_COLS = [
+    ['DevOps', CY, ['Отдают ли ingress и CDN X25519MLKEM768 на наших хостах?', 'Какие версии TLS и группы включены?']],
+    ['Команда account', VIO, ['Есть ли пасскеи и 2FA у провайдера входа?', 'Каким алгоритмом подписаны OAuth-токены и API-ключи?']],
+    ['IT', AMB, ['Какой VPN используется и какой протокол?', 'Есть ли постквантовый обмен или PSK?']],
+    ['Unibank', EM, ['Какие типы ключей у внутренних сертификатов?', 'Есть ли план перехода?']]
+  ];
+  function renderAsk() {
+    customState.t = Math.min(7, (customState.t || 0) + 0.014);
+    const t = customState.t, gap = 10;
+    const cw = Math.min(210, (width - 56 - gap * 3) / 4), x0 = width / 2 - (cw * 4 + gap * 3) / 2;
+    const y0 = height * 0.11, ph = height * 0.5;
+    label('вопросы командам', width / 2, height * 0.06, AMB, 13.5, 800);
+    ASK_COLS.forEach((c, i) => {
+      const p = clamp01(t - i * 0.6), x = x0 + i * (cw + gap), oy = (1 - p) * 18;
+      ctx.save(); ctx.globalAlpha = p;
+      box(x, y0 + oy, cw, ph, c[1], '', '', { glow: 10 });
+      label(c[0], x + cw / 2, y0 + oy + 26, c[1], 13, 900);
+      c[2].forEach((q, k) => {
+        wrap('❓ ' + q, x + cw / 2, y0 + oy + 70 + k * ph * 0.4, cw - 24, 14, '#e3f0f6', 10.5, 700);
+      });
+      ctx.restore();
+    });
+    const wy = y0 + ph + 16;
+    ctx.save(); ctx.globalAlpha = clamp01(t - 3);
+    box(x0, wy, cw * 4 + gap * 3, height * 0.16, VIO, '', '', { glow: 10 });
+    label('👀 Просто следим', width / 2, wy + 22, VIO, 12.5, 900);
+    wrap('звонки и видео · электронная подпись у внешних провайдеров · мобильное приложение', width / 2, wy + 46, cw * 4 + gap * 3 - 40, 14, '#d4b8fa', 10.5, 700);
+    ctx.restore();
+  }
+
   // ── Effects ──
   function renderEffects() {
     for (let i = shockwaves.length - 1; i >= 0; i--) {
@@ -1393,7 +1472,9 @@
     pq_files: [[EM, 'безопасно'], [AMB, 'при отправке'], [RED, 'ошибка']],
     pq_vpn: [[EM, 'готово'], [RED, 'без PSK'], [VIO, 'с PSK']],
     pq_pass: [[CY, 'публичный ключ'], [RED, 'классический'], [EM, 'ML-DSA']],
-    pq_end: [[EM, 'сделано'], [MUT, 'осталось']]
+    pq_end: [[EM, 'сделано'], [MUT, 'осталось']],
+    pq_do: [[CY, 'TLS'], [EM, 'секреты'], [AMB, 'файлы'], [BLUE, 'подписи'], [MAG, 'токены']],
+    pq_ask: [[CY, 'DevOps'], [VIO, 'account'], [AMB, 'IT'], [EM, 'Unibank']]
   };
   const legendEl = document.getElementById('stage-legend');
   const stageFade = document.getElementById('stage-fade');
@@ -1473,7 +1554,7 @@
   let isPlaying = false;
   let ttsAudio = null;
   const preloadPool = {};
-  const NARRATION_VERSION = 'pqd-8-20261214-v1';
+  const NARRATION_VERSION = 'pqd-10-20261216-v2';
   voiceToggle.checked = false;
 
   function ttsUrl(idx) {
